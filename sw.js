@@ -1,4 +1,4 @@
-const CACHE_NAME = "boletas-ato-v8";
+const CACHE_NAME = "boletas-ato-v9";
 const APP_ASSETS = [
   "./",
   "./index.html",

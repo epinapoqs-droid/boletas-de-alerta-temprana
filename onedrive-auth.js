@@ -195,58 +195,113 @@
     return res;
   }
 
-  async function ensureOneDriveFolder(accessToken, folderName) {
-    const cleanName = (folderName || "Boletas de Temprano").replace(/[\\/:*?"<>|]/g, "-").trim();
-    const encoded = encodeURIComponent(cleanName);
-    const getUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/${encoded}`;
-
-    const checkRes = await fetch(getUrl, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-
-    if (checkRes.ok) {
-      return await checkRes.json();
+  function getConfiguredFolderTarget(folderUrl, folderName) {
+    const fallback = String(folderName || "Boletas de Alerta Temprana").trim();
+    if (!folderUrl) return { path: fallback.split("/").filter(Boolean), owner: "" };
+    try {
+      const url = new URL(folderUrl);
+      const sharedPath = url.searchParams.get("id") || "";
+      const parts = sharedPath.split("/").filter(Boolean);
+      const personalIndex = parts.findIndex((part) => part.toLowerCase() === "personal");
+      if (personalIndex >= 0 && parts.length > personalIndex + 2) {
+        return { owner: parts[personalIndex + 1].toLowerCase(), path: parts.slice(personalIndex + 2) };
+      }
+    } catch {
+      throw new Error("El enlace configurado para Drive no tiene un formato válido.");
     }
+    return { path: fallback.split("/").filter(Boolean), owner: "" };
+  }
 
-    if (checkRes.status !== 404) {
-      const text = await checkRes.text().catch(() => "");
-      throw new Error(`No se pudo verificar la carpeta en OneDrive (${checkRes.status}): ${text}`);
+  function emailToPersonalSiteKey(email) {
+    return String(email || "").trim().toLowerCase().replace(/[@.]/g, "_");
+  }
+
+  function encodeDrivePath(parts) {
+    return parts.map((part) => encodeURIComponent(part)).join("/");
+  }
+
+  async function ensureOneDriveFolder(accessToken, folderPath) {
+    const safeParts = folderPath.map((part) => String(part).trim().replace(/[\\/:*?"<>|]/g, "-")).filter(Boolean);
+    if (!safeParts.length) throw new Error("No se pudo determinar la carpeta de destino en Drive.");
+    let parent = null;
+    const accumulated = [];
+    for (const name of safeParts) {
+      accumulated.push(name);
+      const encodedPath = encodeDrivePath(accumulated);
+      const getUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/${encodedPath}`;
+      const checkRes = await fetch(getUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (checkRes.ok) {
+        parent = await checkRes.json();
+        continue;
+      }
+      if (checkRes.status !== 404) {
+        const text = await checkRes.text().catch(() => "");
+        throw new Error(`No se pudo verificar “${name}” en la ruta de Drive (${checkRes.status}): ${text}`);
+      }
+      const parentUrl = parent
+        ? `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(parent.id)}/children`
+        : "https://graph.microsoft.com/v1.0/me/drive/root/children";
+      const createRes = await graphFetch(accessToken, parentUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, folder: {}, "@microsoft.graph.conflictBehavior": "fail" })
+      });
+      parent = await createRes.json();
     }
-
-    const createRes = await graphFetch(accessToken, "https://graph.microsoft.com/v1.0/me/drive/root/children", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: cleanName,
-        folder: {},
-        "@microsoft.graph.conflictBehavior": "fail"
-      })
-    });
-    return await createRes.json();
+    return parent;
   }
 
   async function uploadExcelToOneDrive({
     accessToken,
     folderName,
+    folderUrl,
     fileName,
-    excelBuffer
+    excelBuffer,
+    signedEmail
   }) {
-    const folderItem = await ensureOneDriveFolder(accessToken, folderName);
-    const cleanFolder = encodeURIComponent(folderItem.name);
-    const cleanFile = encodeURIComponent(fileName);
-    const uploadUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/${cleanFolder}/${cleanFile}:/content`;
+    const target = getConfiguredFolderTarget(folderUrl, folderName);
+    if (target.owner && target.owner !== emailToPersonalSiteKey(signedEmail)) {
+      throw new Error("La cuenta de Microsoft iniciada no es la propietaria de la carpeta de Drive configurada. Inicia sesión con la cuenta institucional propietaria para evitar guardar la boleta en otro Drive.");
+    }
+    const folderItem = await ensureOneDriveFolder(accessToken, target.path);
+    const baseName = String(fileName || "Boleta.xlsx").replace(/[\\/:*?"<>|]/g, "-");
+    const hasExtension = baseName.toLowerCase().endsWith(".xlsx");
+    const stem = hasExtension ? baseName.slice(0, -5) : baseName;
+    const extension = ".xlsx";
+    let uploadedFile = null;
 
-    const uploadRes = await graphFetch(accessToken, uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      },
-      body: excelBuffer
-    });
+    for (let suffix = 1; suffix <= 100; suffix++) {
+      const candidate = suffix === 1 ? `${stem}${extension}` : `${stem} (${suffix})${extension}`;
+      const encodedName = encodeURIComponent(candidate);
+      const existsUrl = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(folderItem.id)}:/${encodedName}`;
+      const existsRes = await fetch(existsUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (existsRes.ok) continue;
+      if (existsRes.status !== 404) {
+        const text = await existsRes.text().catch(() => "");
+        throw new Error(`No se pudo comprobar si el archivo ya existe en Drive (${existsRes.status}): ${text}`);
+      }
 
-    const uploadedFile = await uploadRes.json();
+      const uploadUrl = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(folderItem.id)}:/${encodedName}:/content?%40microsoft.graph.conflictBehavior=fail`;
+      const uploadRes = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        body: excelBuffer
+      });
+      if (uploadRes.status === 409) continue;
+      if (!uploadRes.ok) {
+        const text = await uploadRes.text().catch(() => "");
+        throw new Error(`Error de OneDrive (${uploadRes.status}): ${text || uploadRes.statusText}`);
+      }
+      uploadedFile = await uploadRes.json();
+      break;
+    }
+    if (!uploadedFile) throw new Error("No se encontró un nombre disponible para guardar el Excel en Drive.");
+
     return {
-      folderName: folderItem.name,
+      folderName: target.path.join("/"),
       folderUrl: folderItem.webUrl,
       fileName: uploadedFile.name || fileName,
       fileUrl: uploadedFile.webUrl || folderItem.webUrl

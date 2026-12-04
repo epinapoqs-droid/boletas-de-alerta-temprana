@@ -76,8 +76,15 @@
   }
   async function makeExcel(data) {
     const buffer = await window.ExcelEngine.generateAtoExcelBuffer(data);
-    const slug = (data.studentName || 'estudiante').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,48) || 'estudiante';
-    const fileName = `ATO_${slug}_${data.registrationDate || today()}.xlsx`;
+    const cleanPart = (value, fallback) => {
+      const cleaned = String(value || fallback).trim()
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
+        .replace(/[. ]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 100);
+      return cleaned || fallback;
+    };
+    const fileName = `${cleanPart(data.sectionName, 'Sin sección')}_${cleanPart(data.studentName, 'Estudiante')}.xlsx`;
     return { buffer, fileName };
   }
   async function handleDownload() {
@@ -105,21 +112,15 @@
     try {
       await saveStudentIfNeeded(data);
       const {buffer,fileName}=await makeExcel(data);
-      if (settings.entraClientId) {
-        setMessage('Iniciando sesión institucional y cargando el machote…');
-        const auth=await window.OneDriveAuth.signInInstitutionalMsal({email,clientId:settings.entraClientId,tenantId:settings.entraTenantId || 'organizations',allowedDomains:allowed,enforceInstitutional:true,forcePromptLogin:true});
-        data.teacherEmail=auth.signedEmail;
-        const uploaded=await window.OneDriveAuth.uploadExcelToOneDrive({accessToken:auth.accessToken,folderName,fileName,excelBuffer:buffer});
-        data.oneDriveStatus='uploaded'; data.oneDriveUrl=uploaded.fileUrl; data.teacherEmail=auth.signedEmail;
-        await saveBoleta(data); if(uploaded.fileUrl) window.open(uploaded.fileUrl,'_blank','noopener');
-        setMessage(`Boleta cargada en OneDrive como ${uploaded.fileName}.`);
-      } else {
-        window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
-        const target=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || window.OneDriveAuth.buildDirectInstitutionalOneDriveUrl(email);
-        const opened=window.open(target,'_blank','noopener');
-        data.oneDriveStatus='downloaded'; data.oneDriveUrl=target; await saveBoleta(data);
-        setMessage(`Excel descargado con el machote. ${opened ? 'OneDrive está abierto; guarda allí el archivo descargado.' : 'Abre OneDrive y sube el archivo descargado.'} Para carga automática configura Entra ID en Configurar nube.`);
-      }
+      if (!settings.entraClientId) throw new Error('Falta configurar el Client ID de Microsoft Entra. Guárdalo en “Configurar nube” para cargar directamente a Drive.');
+      setMessage('Iniciando sesión institucional y cargando el Excel en la carpeta configurada…');
+      const auth=await window.OneDriveAuth.signInInstitutionalMsal({email,clientId:settings.entraClientId,tenantId:settings.entraTenantId || 'organizations',allowedDomains:allowed,enforceInstitutional:true,forcePromptLogin:true});
+      data.teacherEmail=auth.signedEmail;
+      const folderUrl=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || '';
+      const uploaded=await window.OneDriveAuth.uploadExcelToOneDrive({accessToken:auth.accessToken,folderName,folderUrl,fileName,excelBuffer:buffer,signedEmail:auth.signedEmail});
+      data.oneDriveStatus='uploaded'; data.oneDriveUrl=uploaded.fileUrl; data.teacherEmail=auth.signedEmail;
+      await saveBoleta(data);
+      setMessage(`Boleta cargada directamente en “${uploaded.folderName}” como ${uploaded.fileName}.`);
     } catch(e) { setMessage(e.message || 'No se pudo cargar la boleta a OneDrive.',true); }
   }
   function fillStudent(id) {
