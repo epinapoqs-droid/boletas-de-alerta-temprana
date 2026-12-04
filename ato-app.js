@@ -43,7 +43,9 @@
     $('folderUrl').value = window.APP_CONFIG.defaultOneDriveFolderUrl || state.settings.defaultOneDriveFolderUrl || '';
   }
   function readForm() {
-    const section = state.sections.find(s => String(s.id) === $('sectionSelect').value);
+    const selectedSection = state.sections.find(s => String(s.id) === $('sectionSelect').value);
+    const manualSectionName = $('manualSection').value.trim();
+    const section = manualSectionName ? (state.sections.find(s => norm(s.name) === norm(manualSectionName)) || { name: manualSectionName }) : selectedSection;
     const student = state.students.find(s => String(s.id) === $('studentSelect').value);
     const actions = [];
     if (['action','responsible','actionStart','actionEnd','actionNotes','referredInstitution'].some(id => $(id).value.trim())) actions.push({ action: $('action').value.trim(), responsible: $('responsible').value.trim(), startDate: $('actionStart').value, endDate: $('actionEnd').value, notes: $('actionNotes').value.trim(), referredInstitution: $('referredInstitution').value.trim() });
@@ -60,7 +62,7 @@
   }
   async function saveStudentIfNeeded(data) {
     if (!$('saveStudent').checked || !data.studentName) return;
-    if (!data.sectionName) throw new Error('Selecciona o agrega la sección para guardar el estudiante.');
+    if (!data.sectionName) throw new Error('Escribe o selecciona una sección para guardar el estudiante.');
     const existing = state.students.find(s => s.id === data.id) || state.students.find(s => norm(s.fullName) === norm(data.studentName) && norm(s.sectionName) === norm(data.sectionName));
     await window.BoletasDB.saveStudent({ id: existing?.id, sectionId: data.sectionId, sectionName: data.sectionName,
       fullName: data.studentName, studentIdNumber: data.studentId, birthDate: data.birthDate, guardianName: data.guardianName,
@@ -82,7 +84,7 @@
     try {
       const data = readForm();
       if (!$('atoForm').reportValidity()) return;
-      if (!data.sectionName) throw new Error('Selecciona una sección.');
+      if (!data.sectionName) throw new Error('Escribe o selecciona una sección.');
       if (!data.alertCodes.length) throw new Error('Selecciona al menos un indicador ATO.');
       await saveStudentIfNeeded(data); await saveBoleta(data);
       const {buffer,fileName}=await makeExcel(data); window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
@@ -92,7 +94,7 @@
   async function handleCloud() {
     const data = readForm();
     if (!$('atoForm').reportValidity()) return;
-    if (!data.sectionName) return setMessage('Selecciona una sección.', true);
+    if (!data.sectionName) return setMessage('Escribe o selecciona una sección.', true);
     if (!data.alertCodes.length) return setMessage('Selecciona al menos un indicador ATO.', true);
     const settings = state.settings;
     const email = settings.teacherEmail || '';
@@ -122,7 +124,7 @@
   }
   function fillStudent(id) {
     const s=state.students.find(x=>String(x.id)===String(id)); if(!s) return;
-    $('sectionSelect').value=s.sectionId || (state.sections.find(x=>x.name===s.sectionName)?.id || '');
+    $('sectionSelect').value=s.sectionId || (state.sections.find(x=>x.name===s.sectionName)?.id || ''); $('manualSection').value='';
     $('studentName').value=s.fullName || ''; $('studentId').value=s.studentIdNumber || ''; $('birthDate').value=s.birthDate || '';
     $('guardianName').value=s.guardianName || ''; $('guardianPhone').value=s.guardianPhone || s.phone || ''; $('studentPhone').value=s.studentPhone || s.secondaryPhone || ''; $('studentEmail').value=s.studentEmail || ''; $('guardianEmail').value=s.guardianEmail || ''; $('generalInfo').value=s.generalInfo || '';
   }
@@ -155,7 +157,7 @@
   async function handleBackupImport(file) { if(!file)return;try{const data=JSON.parse(await file.text());await window.BoletasDB.importBackupData(data,false);await loadAll();alert('Respaldo importado.');}catch(e){alert(e.message||'Respaldo no válido.');} }
   function bindEvents() {
     bindTabs(); $('registrationDate').value=today(); $('newYear').value=new Date().getFullYear(); renderAlerts();
-    $('studentSelect').addEventListener('change',e=>fillStudent(e.target.value)); $('sectionSelect').addEventListener('change',()=>{ $('studentSelect').value=''; });
+    $('studentSelect').addEventListener('change',e=>fillStudent(e.target.value)); $('sectionSelect').addEventListener('change',()=>{ $('studentSelect').value=''; if($('sectionSelect').value) $('manualSection').value=''; }); $('manualSection').addEventListener('input',()=>{ if($('manualSection').value) $('sectionSelect').value=''; });
     $('downloadBtn').addEventListener('click',handleDownload); $('cloudBtn').addEventListener('click',handleCloud); $('addSectionBtn').addEventListener('click',addSection);
     $('settingsBtn').addEventListener('click',()=>$('settingsDialog').showModal()); $('settingsForm').addEventListener('submit',saveSettings);
     $('alertsContainer').addEventListener('change',updateAlertCount);
@@ -164,7 +166,7 @@
     $('backupBtn').addEventListener('click',downloadBackup); $('exportBackupBtn').addEventListener('click',downloadBackup);
     $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
     $('backupFile').addEventListener('change',e=>handleBackupImport(e.target.files[0]));
-    $('atoForm').addEventListener('reset',()=>setTimeout(()=>{ $('registrationDate').value=today(); $('studentSelect').value=''; updateAlertCount(); setMessage(''); },0));
+    $('atoForm').addEventListener('reset',()=>setTimeout(()=>{ $('registrationDate').value=today(); $('studentSelect').value=''; $('sectionSelect').value=''; $('manualSection').value=''; updateAlertCount(); setMessage(''); },0));
     document.addEventListener('click',async e=>{
       const ds=e.target.closest('[data-delete-student]'); if(ds){if(confirm('¿Eliminar este estudiante del padrón local?')){await window.BoletasDB.deleteStudent(ds.dataset.deleteStudent);await loadAll();}}
       const db=e.target.closest('[data-delete-boleta]'); if(db){if(confirm('¿Eliminar esta boleta guardada?')){await window.BoletasDB.deleteBoleta(db.dataset.deleteBoleta);await loadAll();}}
