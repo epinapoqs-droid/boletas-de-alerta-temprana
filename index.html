@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#164e63"><meta name="description" content="Creador local de boletas de alerta temprana ATO">
+  <title>Boletas de Alerta Temprana</title>
+  <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark">A</span><span><b>Boletas ATO</b><small>Alerta Temprana · uso docente</small></span></a><div class="top-actions"><span id="cloudState" class="cloud-state">Datos guardados en este navegador</span><button class="button subtle hidden" id="installBtn" type="button">Instalar</button><button class="button subtle" id="backupBtn" type="button">Exportar respaldo</button><button class="button subtle" id="importBackupBtn" type="button">Importar respaldo</button><button class="button subtle" id="settingsBtn" type="button">Configurar nube</button></div></header>
+  <main class="layout" id="inicio">
+    <section class="intro"><div><p class="eyebrow">ACOMPAÑAMIENTO ESTUDIANTIL</p><h1>Boleta de alerta temprana</h1><p class="muted">Completa el registro, descarga el machote ATO oficial o envíalo a tu OneDrive institucional.</p></div><div class="local-badge"><i></i> Privado en este dispositivo</div></section>
+    <nav class="tabs" aria-label="Secciones"><button class="tab active" data-tab="formPanel">Crear boleta</button><button class="tab" data-tab="directoryPanel">Estudiantes y secciones <span id="studentCount" class="count">0</span></button><button class="tab" data-tab="historyPanel">Boletas guardadas <span id="boletaCount" class="count">0</span></button></nav>
+    <section id="formPanel" class="panel active">
+      <form id="atoForm">
+        <div class="card"><div class="section-heading"><div><p class="eyebrow">01 · IDENTIFICACIÓN</p><h2>Estudiante</h2></div><span class="required-note">* Obligatorio</span></div>
+          <div class="grid two"><label>Sección *<select id="sectionSelect" required><option value="">Selecciona o crea una sección</option></select></label><label>Estudiante registrado<select id="studentSelect"><option value="">Escribir datos manualmente</option></select></label>
+            <label>Nombre completo *<input id="studentName" required maxlength="180" autocomplete="off" placeholder="Nombre y apellidos"></label><label>Identificación<input id="studentId" maxlength="40"></label>
+            <label>Fecha de nacimiento<input id="birthDate" type="date"></label><label>Teléfono del estudiante<input id="studentPhone" maxlength="40"></label>
+            <label>Correo del estudiante<input id="studentEmail" type="email" maxlength="160"></label><label>Nombre del encargado<input id="guardianName" maxlength="160"></label>
+            <label>Teléfono del encargado<input id="guardianPhone" maxlength="40"></label><label>Correo del encargado<input id="guardianEmail" type="email" maxlength="160"></label>
+            <label class="wide">Información general / observaciones del padrón<textarea id="generalInfo" rows="2" maxlength="1200"></textarea></label>
+          </div><label class="checkline"><input id="saveStudent" type="checkbox" checked> Guardar o actualizar estos datos en el padrón local</label>
+        </div>
+        <div class="card"><div class="section-heading"><div><p class="eyebrow">02 · INDICADORES ATO</p><h2>Señales identificadas</h2></div><span class="count" id="alertCount">0 seleccionadas</span></div><div id="alertsContainer" class="alert-dimensions"></div></div>
+        <div class="card"><div class="section-heading"><div><p class="eyebrow">03 · SEGUIMIENTO</p><h2>Observaciones y acciones</h2></div></div>
+          <div class="grid two"><label>Estado<select id="status"><option>Activada</option><option>En proceso</option><option>En espera</option><option>Cerrada</option><option>Eliminada</option></select></label><label>Fecha de registro *<input id="registrationDate" type="date" required></label>
+            <label>Fecha de activación<input id="activationDate" type="date"></label><label>Fecha de cierre<input id="closureDate" type="date"></label>
+            <label class="wide">Observaciones<textarea id="observations" rows="3" maxlength="3000"></textarea></label>
+          </div>
+          <details class="extra"><summary>Plan de atención y contactos familiares</summary><div class="grid two extra-grid">
+            <label>Acción acordada<textarea id="action" rows="2" maxlength="500"></textarea></label><label>Persona responsable<input id="responsible" maxlength="160"></label><label>Inicio de acción<input id="actionStart" type="date"></label><label>Fin de acción<input id="actionEnd" type="date"></label><label>Notas de seguimiento<textarea id="actionNotes" rows="2"></textarea></label><label>Institución referida<input id="referredInstitution" maxlength="160"></label>
+            <label>Fecha de contacto familiar<input id="contactDate" type="date"></label><label>Medio de contacto<input id="contactChannel" placeholder="Llamada, reunión, correo"></label><label>Persona contactada<input id="contactPerson"></label><label>Notas de contacto<textarea id="contactNotes" rows="2"></textarea></label>
+          </div></details>
+        </div>
+        <div class="actionbar"><p id="formMessage" class="message" aria-live="polite"></p><div class="actions"><button class="button subtle" id="clearBtn" type="reset">Limpiar</button><button class="button download" id="downloadBtn" type="button">Descargar Excel ATO</button><button class="button cloud" id="cloudBtn" type="button">☁ Cargar a OneDrive</button></div></div>
+      </form>
+    </section>
+    <section id="directoryPanel" class="panel"><div class="card"><div class="section-heading"><div><p class="eyebrow">PADRÓN LOCAL</p><h2>Estudiantes y secciones</h2><p class="muted">La información se almacena solo en este navegador. No se comparte mediante GitHub.</p></div><div class="actions"><button class="button subtle" id="sampleBtn">Plantilla de importación</button><label class="button subtle file-button">Importar Excel<input id="importFile" type="file" accept=".xlsx,.xls,.csv" hidden></label></div></div>
+      <div class="grid three section-create"><label>Nombre de sección<input id="newSection" placeholder="Ej. 8-1"></label><label>Nivel<input id="newGrade" placeholder="Ej. Octavo"></label><label>Año lectivo<input id="newYear" type="number" min="2020" max="2100"></label><button class="button download" id="addSectionBtn" type="button">Agregar sección</button></div>
+      <div id="importPreview" class="import-preview hidden"></div><div class="table-wrap"><table><thead><tr><th>Estudiante</th><th>Identificación</th><th>Sección</th><th>Encargado</th><th>Teléfono</th><th></th></tr></thead><tbody id="studentsTable"></tbody></table></div>
+    </div></section>
+    <section id="historyPanel" class="panel"><div class="card"><div class="section-heading"><div><p class="eyebrow">REGISTROS DE ESTE NAVEGADOR</p><h2>Boletas guardadas</h2></div><button id="exportBackupBtn" class="button subtle">Exportar respaldo</button></div><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Estudiante</th><th>Sección</th><th>Estado</th><th>Alertas</th><th></th></tr></thead><tbody id="boletasTable"></tbody></table></div></div></section>
+    <footer>Aplicación independiente · Los datos estudiantiles no se guardan en GitHub. Haz respaldos periódicos.</footer>
+  </main>
+  <dialog id="settingsDialog"><form method="dialog" id="settingsForm"><div class="section-heading"><div><p class="eyebrow">ONEDRIVE</p><h2>Configuración de nube</h2></div><button class="icon-button" value="cancel" aria-label="Cerrar">×</button></div><p class="muted">Para subir automáticamente, configura un registro SPA en Microsoft Entra. Sin esa configuración, el botón descargará el machote rellenado y abrirá la ubicación OneDrive elegida.</p><label>Correo institucional<input id="teacherEmail" type="email" placeholder="docente@institucion.go.cr"></label><label>Dominios institucionales permitidos<input id="allowedDomains" placeholder="institucion.go.cr (separados por coma)"></label><label>Client ID público de la aplicación SPA<input id="entraClientId" autocomplete="off"></label><label>Tenant ID<input id="entraTenantId" value="organizations"></label><label>Nombre de carpeta en OneDrive<input id="folderName" value="Boletas de Alerta Temprana"></label><label>Enlace de carpeta compartida (opcional)<input id="folderUrl" type="url" placeholder="https://..."></label><p class="hint">El Client ID es público en una aplicación SPA. No ingreses contraseñas ni secretos. GitHub Pages no autentica el correo; la cuenta se verifica cuando se inicia sesión con Microsoft.</p><div class="actions end"><button class="button subtle" value="cancel">Cancelar</button><button class="button download" id="saveSettingsBtn" value="default">Guardar</button></div></form></dialog>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
+  <script src="./vendor/xlsx.full.min.js"></script><script src="./vendor/exceljs.min.js"></script><script src="./vendor/msal-browser.min.js"></script>
+  <script src="./config.js"></script><script src="./ato-alertas.js"></script><script src="./db.js"></script><script src="./excel-engine.js"></script><script src="./onedrive-auth.js"></script><script src="./ato-app.js"></script>
+</body></html>

@@ -1,0 +1,19 @@
+{
+  "name": "Boletas de Alerta Temprana",
+  "short_name": "Boletas ATO",
+  "description": "Creador web e instalable de boletas ATO usando la plantilla institucional.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#0f4c81",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
