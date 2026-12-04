@@ -10,6 +10,12 @@ Aplicación estática para GitHub Pages: crea boletas ATO en el navegador, admin
 
 El service worker permite conservar la interfaz y el machote en caché después de la primera visita. Para evitar una versión anterior, actualiza la página tras publicar cambios.
 
+## Pantalla de acceso
+
+La aplicación muestra una pantalla que solicita una clave compartida antes de mostrar la interfaz. La clave inicial se entrega al administrador del proyecto y se puede distribuir a los docentes por un medio separado.
+
+Esta pantalla es una barrera sencilla de uso: GitHub Pages y el repositorio siguen siendo públicos. El código HTML/JavaScript y el verificador se pueden inspeccionar, y una persona con conocimientos técnicos puede omitir la pantalla. No uses aquí contraseñas institucionales ni guardes datos reales de estudiantes en GitHub. Para control de acceso real se requiere proteger el sitio en el servicio de alojamiento o utilizar autenticación institucional.
+
 ## Funciones
 
 - Formulario ATO con los 74 indicadores, estados, observaciones, fechas, plan de atención y contacto familiar.

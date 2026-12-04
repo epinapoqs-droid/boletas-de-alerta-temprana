@@ -7,6 +7,19 @@
   <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <main id="accessGate" class="access-gate" aria-labelledby="accessTitle">
+    <form id="accessForm" class="access-card" novalidate>
+      <span class="access-mark" aria-hidden="true">A</span>
+      <p class="eyebrow">BOLETAS ATO · USO DOCENTE</p>
+      <h1 id="accessTitle">Acceso a la aplicación</h1>
+      <p class="muted">Escribe la clave compartida para continuar.</p>
+      <label for="accessPassword">Contraseña</label>
+      <input id="accessPassword" type="password" autocomplete="current-password" required autofocus>
+      <button class="button download" type="submit">Ingresar</button>
+      <p id="accessMessage" class="access-message" role="alert" aria-live="polite"></p>
+    </form>
+  </main>
+  <div id="appShell" hidden>
   <header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark">A</span><span><b>Boletas ATO</b><small>Alerta Temprana · uso docente</small></span></a><div class="top-actions"><span id="cloudState" class="cloud-state">Datos guardados en este navegador</span><button class="button subtle hidden" id="installBtn" type="button">Instalar</button><button class="button subtle" id="backupBtn" type="button">Exportar respaldo</button><button class="button subtle" id="importBackupBtn" type="button">Importar respaldo</button><button class="button subtle" id="settingsBtn" type="button">Configurar nube</button></div></header>
   <main class="layout" id="inicio">
     <section class="intro"><div><p class="eyebrow">ACOMPAÑAMIENTO ESTUDIANTIL</p><h1>Boleta de alerta temprana</h1><p class="muted">Completa el registro, descarga el machote ATO oficial o envíalo a tu OneDrive institucional.</p></div><div class="local-badge"><i></i> Privado en este dispositivo</div></section>
@@ -45,6 +58,8 @@
   </main>
   <dialog id="settingsDialog"><form method="dialog" id="settingsForm"><div class="section-heading"><div><p class="eyebrow">ONEDRIVE</p><h2>Configuración de nube</h2></div><button class="icon-button" value="cancel" aria-label="Cerrar">×</button></div><p class="muted">Para subir automáticamente, configura un registro SPA en Microsoft Entra. Sin esa configuración, el botón descargará el machote rellenado y abrirá la ubicación OneDrive elegida.</p><label>Correo institucional<input id="teacherEmail" type="email" placeholder="docente@institucion.go.cr"></label><label>Dominios institucionales permitidos<input id="allowedDomains" placeholder="institucion.go.cr (separados por coma)"></label><label>Client ID público de la aplicación SPA<input id="entraClientId" autocomplete="off"></label><label>Tenant ID<input id="entraTenantId" value="organizations"></label><label>Nombre de carpeta en OneDrive<input id="folderName" value="Boletas de Alerta Temprana"></label><label>Enlace de carpeta compartida (opcional)<input id="folderUrl" type="url" placeholder="https://..."></label><p class="hint">El Client ID es público en una aplicación SPA. No ingreses contraseñas ni secretos. GitHub Pages no autentica el correo; la cuenta se verifica cuando se inicia sesión con Microsoft.</p><div class="actions end"><button class="button subtle" value="cancel">Cancelar</button><button class="button download" id="saveSettingsBtn" value="default">Guardar</button></div></form></dialog>
   <input id="backupFile" type="file" accept=".json,application/json" hidden>
+  <script src="./access-gate.js"></script>
   <script src="./vendor/xlsx.full.min.js"></script><script src="./vendor/exceljs.min.js"></script><script src="./vendor/msal-browser.min.js"></script>
   <script src="./config.js"></script><script src="./ato-alertas.js"></script><script src="./db.js"></script><script src="./excel-engine.js"></script><script src="./onedrive-auth.js"></script><script src="./ato-app.js"></script>
+  </div>
 </body></html>

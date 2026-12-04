@@ -1,7 +1,8 @@
-const CACHE_NAME = "boletas-ato-v2";
+const CACHE_NAME = "boletas-ato-v3";
 const APP_ASSETS = [
   "./",
   "./index.html",
+  "./access-gate.js",
   "./styles.css",
   "./config.js",
   "./db.js",
