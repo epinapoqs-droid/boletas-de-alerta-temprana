@@ -16,7 +16,7 @@
     const [sections, students, boletas, savedSettings] = await Promise.all([
       window.BoletasDB.listSections(), window.BoletasDB.listStudents(), window.BoletasDB.listBoletas(), window.BoletasDB.getSetting('atoSettings', {})
     ]);
-    state.sections=sections; state.students=students; state.boletas=boletas; state.settings={...window.APP_CONFIG,...savedSettings};
+    state.sections=sections; state.students=students; state.boletas=boletas; state.settings={...window.APP_CONFIG,...savedSettings,defaultOneDriveFolderUrl:window.APP_CONFIG.defaultOneDriveFolderUrl || savedSettings.defaultOneDriveFolderUrl || ''};
     renderSections(); renderStudents(); renderHistory(); updateSettingsBadge();
   }
   function renderSections() {
@@ -40,7 +40,7 @@
     $('entraClientId').value = state.settings.entraClientId || window.APP_CONFIG.entraClientId || '';
     $('entraTenantId').value = state.settings.entraTenantId || window.APP_CONFIG.entraTenantId || 'organizations';
     $('folderName').value = state.settings.defaultOneDriveFolderName || window.APP_CONFIG.defaultOneDriveFolderName || 'Boletas de Alerta Temprana';
-    $('folderUrl').value = state.settings.defaultOneDriveFolderUrl || window.APP_CONFIG.defaultOneDriveFolderUrl || '';
+    $('folderUrl').value = window.APP_CONFIG.defaultOneDriveFolderUrl || state.settings.defaultOneDriveFolderUrl || '';
   }
   function readForm() {
     const section = state.sections.find(s => String(s.id) === $('sectionSelect').value);
@@ -113,7 +113,7 @@
         setMessage(`Boleta cargada en OneDrive como ${uploaded.fileName}.`);
       } else {
         window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
-        const target=settings.defaultOneDriveFolderUrl || window.OneDriveAuth.buildDirectInstitutionalOneDriveUrl(email);
+        const target=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || window.OneDriveAuth.buildDirectInstitutionalOneDriveUrl(email);
         const opened=window.open(target,'_blank','noopener');
         data.oneDriveStatus='downloaded'; data.oneDriveUrl=target; await saveBoleta(data);
         setMessage(`Excel descargado con el machote. ${opened ? 'OneDrive está abierto; guarda allí el archivo descargado.' : 'Abre OneDrive y sube el archivo descargado.'} Para carga automática configura Entra ID en Configurar nube.`);
@@ -149,7 +149,7 @@
   function downloadBackup() { window.BoletasDB.exportAllData().then(data=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`respaldo_boletas_ato_${today()}.json`;a.click();URL.revokeObjectURL(a.href);}); }
   async function saveSettings(event) {
     event.preventDefault();
-    const cfg={teacherEmail:$('teacherEmail').value.trim().toLowerCase(),allowedInstitutionalDomains:window.OneDriveAuth.parseAllowedDomains($('allowedDomains').value),enforceInstitutionalEmail:true,entraClientId:$('entraClientId').value.trim(),entraTenantId:$('entraTenantId').value.trim()||'organizations',defaultOneDriveFolderName:$('folderName').value.trim()||'Boletas de Alerta Temprana',defaultOneDriveFolderUrl:$('folderUrl').value.trim()};
+    const cfg={teacherEmail:$('teacherEmail').value.trim().toLowerCase(),allowedInstitutionalDomains:window.OneDriveAuth.parseAllowedDomains($('allowedDomains').value),enforceInstitutionalEmail:true,entraClientId:$('entraClientId').value.trim(),entraTenantId:$('entraTenantId').value.trim()||'organizations',defaultOneDriveFolderName:$('folderName').value.trim()||'Boletas de Alerta Temprana',defaultOneDriveFolderUrl:window.APP_CONFIG.defaultOneDriveFolderUrl || $('folderUrl').value.trim()};
     await window.BoletasDB.setSetting('atoSettings',cfg); state.settings=cfg; updateSettingsBadge(); $('settingsDialog').close();
   }
   async function handleBackupImport(file) { if(!file)return;try{const data=JSON.parse(await file.text());await window.BoletasDB.importBackupData(data,false);await loadAll();alert('Respaldo importado.');}catch(e){alert(e.message||'Respaldo no válido.');} }
