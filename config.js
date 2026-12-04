@@ -10,7 +10,7 @@ window.APP_CONFIG = {
   alwaysPromptLoginOnOneDrive: true,
   defaultOneDriveFolderName: "Boletas ATO - Prueba",
   // URL opcional de carpeta compartida en OneDrive o SharePoint institucional
-  defaultOneDriveFolderUrl: "https://adminmepcr-my.sharepoint.com/:f:/g/personal/carlos_elizondo_castillo_mep_go_cr/IgDpClKzRObfTaxHbPmTqZoqAXt-xi3SZPzHcTCJ5fw4a1s?e=gZeDSJ",
+  defaultOneDriveFolderUrl: "https://adminmepcr-my.sharepoint.com/my?id=%2Fpersonal%2Fcarlos%5Felizondo%5Fcastillo%5Fmep%5Fgo%5Fcr%2FDocuments%2FBoletas%20ATO%20%2D%20Prueba&ga=1",
   // Configuración opcional de Microsoft Entra ID (SPA + PKCE) para subida automática a OneDrive
   entraClientId: "",
   entraTenantId: "organizations"
