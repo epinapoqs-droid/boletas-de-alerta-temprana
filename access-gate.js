@@ -1,5 +1,5 @@
 (() => {
-  const ACCESS_HASH = "085d6ba885eeda119b8763455cac3b41cb74b857a33f494fe3eb3c2574f87c0a";
+  const ACCESS_HASH = "31936735c21a8d9890046d1746dc155f779c062ca39c2827b225fefb460d5689";
   const STORAGE_KEY = "atoAccessGranted";
   const gate = document.getElementById("accessGate");
   const app = document.getElementById("appShell");
