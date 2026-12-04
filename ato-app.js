@@ -34,7 +34,7 @@
     $('boletasTable').innerHTML = state.boletas.length ? state.boletas.map(b => `<tr><td>${esc(b.registrationDate || '')}</td><td>${esc(b.studentName || '')}</td><td>${esc(b.sectionName || '')}</td><td><span class="status-pill">${esc(b.status || '')}</span></td><td><span class="alert-number">${(b.alertCodes || []).length}</span></td><td><button class="row-button" data-download-boleta="${esc(b.id)}">Excel</button> <button class="row-button" data-delete-boleta="${esc(b.id)}">Eliminar</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">Aún no se han guardado boletas.</td></tr>';
   }
   function updateSettingsBadge() {
-    $('cloudState').textContent = state.settings.entraClientId ? 'OneDrive configurado' : 'Datos guardados en este navegador';
+    $('cloudState').textContent = state.settings.entraClientId ? 'OneDrive configurado' : 'OneDrive: carga manual';
     $('teacherEmail').value = state.settings.teacherEmail || '';
     $('allowedDomains').value = (state.settings.allowedInstitutionalDomains || window.APP_CONFIG.allowedInstitutionalDomains || []).join(', ');
     $('entraClientId').value = state.settings.entraClientId || window.APP_CONFIG.entraClientId || '';
@@ -110,13 +110,24 @@
     if (!check.ok) { $('settingsDialog').showModal(); return setMessage(check.reason + ' Configura la cuenta en “Configurar nube”.', true); }
     const folderName = settings.defaultOneDriveFolderName || 'Boletas de Alerta Temprana';
     try {
+      const folderUrl=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || window.OneDriveAuth.buildDirectInstitutionalOneDriveUrl(email);
+      let folderWindow = null;
+      if (!settings.entraClientId) {
+        folderWindow = window.open(folderUrl, '_blank');
+        if (folderWindow) folderWindow.opener = null;
+      }
       await saveStudentIfNeeded(data);
       const {buffer,fileName}=await makeExcel(data);
-      if (!settings.entraClientId) throw new Error('Falta configurar el Client ID de Microsoft Entra. Guárdalo en “Configurar nube” para cargar directamente a Drive.');
+      if (!settings.entraClientId) {
+        window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
+        data.oneDriveStatus='downloaded'; data.oneDriveUrl=folderUrl;
+        await saveBoleta(data);
+        setMessage(`Excel ${fileName} descargado. ${folderWindow ? 'Se abrió la carpeta de OneDrive; inicia sesión y usa Cargar > Archivos para subirlo.' : 'La carpeta no se pudo abrir automáticamente; abre el enlace de carpeta en Configurar nube y sube el Excel.'}`);
+        return;
+      }
       setMessage('Iniciando sesión institucional y cargando el Excel en la carpeta configurada…');
       const auth=await window.OneDriveAuth.signInInstitutionalMsal({email,clientId:settings.entraClientId,tenantId:settings.entraTenantId || 'organizations',allowedDomains:allowed,enforceInstitutional:true,forcePromptLogin:true});
       data.teacherEmail=auth.signedEmail;
-      const folderUrl=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || '';
       const uploaded=await window.OneDriveAuth.uploadExcelToOneDrive({accessToken:auth.accessToken,folderName,folderUrl,fileName,excelBuffer:buffer,signedEmail:auth.signedEmail});
       data.oneDriveStatus='uploaded'; data.oneDriveUrl=uploaded.fileUrl; data.teacherEmail=auth.signedEmail;
       await saveBoleta(data);

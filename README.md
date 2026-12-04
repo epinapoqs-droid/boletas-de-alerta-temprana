@@ -22,7 +22,7 @@ Esta pantalla es una barrera sencilla de uso: GitHub Pages y el repositorio sigu
 - Gestión de secciones y padrón de estudiantes, ingreso desde el formulario e importación de `.xlsx`, `.xls` y `.csv` con vista previa.
 - Descarga Excel rellenando el machote institucional `templates/BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx` (boleta, seguimiento y plan de atención). No usa el formato genérico de salida temprana.
 - Respaldo e importación de los datos en JSON.
-- Carga directa a la carpeta configurada de OneDrive con Microsoft Entra ID y Microsoft Graph. Requiere Client ID SPA, permiso delegado `Files.ReadWrite` y acceso a la cuenta propietaria de la carpeta. El botón de descarga local se mantiene disponible por separado.
+- Carga a OneDrive: con Microsoft Entra y Graph configurados se carga directamente; sin Client ID, la app descarga el Excel y abre la carpeta compartida para iniciar sesión y subirlo manualmente. El botón de descarga local se mantiene disponible por separado.
 
 ## Datos y límites
 
