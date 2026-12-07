@@ -5,6 +5,16 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const GRADE_KEYS = ['septimo','octavo','noveno','decimo','undecimo','duodecimo'];
+  const GRADE_LABELS = {septimo:'Séptimo',octavo:'Octavo',noveno:'Noveno',decimo:'Décimo',undecimo:'Undécimo',duodecimo:'Duodécimo'};
+  function gradeKey(value) {
+    const grade = norm(value).replace(/[^a-z0-9]/g,'');
+    const aliases = {'7':'septimo','7mo':'septimo','septimoano':'septimo','8':'octavo','8vo':'octavo','octavoano':'octavo','9':'noveno','9no':'noveno','novenoano':'noveno','10':'decimo','10mo':'decimo','decimoano':'decimo','11':'undecimo','11mo':'undecimo','undecimoano':'undecimo','12':'duodecimo','12mo':'duodecimo','duodecimoano':'duodecimo'};
+    return aliases[grade] || (GRADE_KEYS.includes(grade) ? grade : '');
+  }
+  function renderDeliveryGrades() {
+    $('deliveryGrade').innerHTML = '<option value="">Selecciona el grado</option>' + GRADE_KEYS.map(key => `<option value="${key}">${GRADE_LABELS[key]}</option>`).join('');
+  }
 
   function renderAlerts() {
     $('alertsContainer').innerHTML = window.ATO_DIMENSIONES.map((dim, i) => `<details class="dimension" ${i === 0 ? 'open' : ''}><summary>${esc(dim.nombre)} <span class="count">${dim.alertas.length}</span></summary><div class="dimension-items">${dim.alertas.map(a => `<label class="alert-item"><input type="checkbox" class="alert-check" value="${a.codigo}"><span class="alert-code">${a.codigo}</span><span>${esc(a.descripcion)}</span></label>`).join('')}</div></details>`).join('');
@@ -103,40 +113,25 @@
     if (!$('atoForm').reportValidity()) return;
     if (!data.sectionName) return setMessage('Escribe o selecciona una sección.', true);
     if (!data.alertCodes.length) return setMessage('Selecciona al menos un indicador ATO.', true);
-    const settings = state.settings;
-    const email = settings.teacherEmail || '';
-    const allowed = settings.allowedInstitutionalDomains || [];
-    const check = window.OneDriveAuth.validateInstitutionalEmail(email, allowed, settings.enforceInstitutionalEmail !== false);
-    if (!check.ok) { $('settingsDialog').showModal(); return setMessage(check.reason + ' Configura la cuenta en “Configurar nube”.', true); }
-    const folderName = settings.defaultOneDriveFolderName || 'Boletas de Alerta Temprana';
+    const key = $('deliveryGrade').value;
+    if (!key) return setMessage('Selecciona el grado para identificar el enlace de entrega.', true);
+    const fileRequestUrl = window.APP_CONFIG.fileRequestLinks?.[key];
+    if (!fileRequestUrl) return setMessage(`Falta configurar el enlace de Solicitar archivos para ${GRADE_LABELS[key]}.`, true);
     try {
-      const folderUrl=window.APP_CONFIG.defaultOneDriveFolderUrl || settings.defaultOneDriveFolderUrl || window.OneDriveAuth.buildDirectInstitutionalOneDriveUrl(email);
-      let folderWindow = null;
-      if (!settings.entraClientId) {
-        folderWindow = window.open(folderUrl, '_blank');
-        if (folderWindow) folderWindow.opener = null;
-      }
+      const uploadWindow = window.open(fileRequestUrl, '_blank');
+      if (uploadWindow) uploadWindow.opener = null;
       await saveStudentIfNeeded(data);
       const {buffer,fileName}=await makeExcel(data);
-      if (!settings.entraClientId) {
-        window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
-        data.oneDriveStatus='downloaded'; data.oneDriveUrl=folderUrl;
-        await saveBoleta(data);
-        setMessage(`Excel ${fileName} descargado. ${folderWindow ? 'Se abrió la carpeta de OneDrive; inicia sesión y usa Cargar > Archivos para subirlo.' : 'La carpeta no se pudo abrir automáticamente; abre el enlace de carpeta en Configurar nube y sube el Excel.'}`);
-        return;
-      }
-      setMessage('Iniciando sesión institucional y cargando el Excel en la carpeta configurada…');
-      const auth=await window.OneDriveAuth.signInInstitutionalMsal({email,clientId:settings.entraClientId,tenantId:settings.entraTenantId || 'organizations',allowedDomains:allowed,enforceInstitutional:true,forcePromptLogin:true});
-      data.teacherEmail=auth.signedEmail;
-      const uploaded=await window.OneDriveAuth.uploadExcelToOneDrive({accessToken:auth.accessToken,folderName,folderUrl,fileName,excelBuffer:buffer,signedEmail:auth.signedEmail});
-      data.oneDriveStatus='uploaded'; data.oneDriveUrl=uploaded.fileUrl; data.teacherEmail=auth.signedEmail;
+      window.ExcelEngine.triggerDownloadBuffer(buffer,fileName);
+      data.oneDriveStatus='downloaded'; data.oneDriveUrl=fileRequestUrl;
       await saveBoleta(data);
-      setMessage(`Boleta cargada directamente en “${uploaded.folderName}” como ${uploaded.fileName}.`);
+      setMessage(`Excel ${fileName} descargado. ${uploadWindow ? `Se abrió Solicitar archivos para ${GRADE_LABELS[key]}; selecciona el archivo descargado para entregarlo.` : 'No se pudo abrir la página automáticamente; permite ventanas emergentes e intenta de nuevo.'}`);
     } catch(e) { setMessage(e.message || 'No se pudo cargar la boleta a OneDrive.',true); }
   }
   function fillStudent(id) {
     const s=state.students.find(x=>String(x.id)===String(id)); if(!s) return;
     $('sectionSelect').value=s.sectionId || (state.sections.find(x=>x.name===s.sectionName)?.id || ''); $('manualSection').value='';
+    const section=state.sections.find(x=>String(x.id)===$('sectionSelect').value); const key=gradeKey(section?.grade || s.grade); if(key)$('deliveryGrade').value=key;
     $('studentName').value=s.fullName || ''; $('studentId').value=s.studentIdNumber || ''; $('birthDate').value=s.birthDate || '';
     $('guardianName').value=s.guardianName || ''; $('guardianPhone').value=s.guardianPhone || s.phone || ''; $('studentPhone').value=s.studentPhone || s.secondaryPhone || ''; $('studentEmail').value=s.studentEmail || ''; $('guardianEmail').value=s.guardianEmail || ''; $('generalInfo').value=s.generalInfo || '';
   }
@@ -168,8 +163,8 @@
   }
   async function handleBackupImport(file) { if(!file)return;try{const data=JSON.parse(await file.text());await window.BoletasDB.importBackupData(data,false);await loadAll();alert('Respaldo importado.');}catch(e){alert(e.message||'Respaldo no válido.');} }
   function bindEvents() {
-    bindTabs(); $('registrationDate').value=today(); $('newYear').value=new Date().getFullYear(); renderAlerts();
-    $('studentSelect').addEventListener('change',e=>fillStudent(e.target.value)); $('sectionSelect').addEventListener('change',()=>{ $('studentSelect').value=''; if($('sectionSelect').value) $('manualSection').value=''; }); $('manualSection').addEventListener('input',()=>{ if($('manualSection').value) $('sectionSelect').value=''; });
+    bindTabs(); $('registrationDate').value=today(); $('newYear').value=new Date().getFullYear(); renderAlerts(); renderDeliveryGrades();
+    $('studentSelect').addEventListener('change',e=>fillStudent(e.target.value)); $('sectionSelect').addEventListener('change',()=>{ $('studentSelect').value=''; if($('sectionSelect').value) $('manualSection').value=''; const section=state.sections.find(s=>String(s.id)===$('sectionSelect').value); if(section?.grade){const key=gradeKey(section.grade); if(key)$('deliveryGrade').value=key;} }); $('manualSection').addEventListener('input',()=>{ if($('manualSection').value) $('sectionSelect').value=''; });
     $('downloadBtn').addEventListener('click',handleDownload); $('cloudBtn').addEventListener('click',handleCloud); $('addSectionBtn').addEventListener('click',addSection);
     $('settingsBtn').addEventListener('click',()=>$('settingsDialog').showModal()); $('settingsForm').addEventListener('submit',saveSettings);
     $('alertsContainer').addEventListener('change',updateAlertCount);
@@ -178,7 +173,7 @@
     $('backupBtn').addEventListener('click',downloadBackup); $('exportBackupBtn').addEventListener('click',downloadBackup);
     $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
     $('backupFile').addEventListener('change',e=>handleBackupImport(e.target.files[0]));
-    $('atoForm').addEventListener('reset',()=>setTimeout(()=>{ $('registrationDate').value=today(); $('studentSelect').value=''; $('sectionSelect').value=''; $('manualSection').value=''; updateAlertCount(); setMessage(''); },0));
+    $('atoForm').addEventListener('reset',()=>setTimeout(()=>{ $('registrationDate').value=today(); $('studentSelect').value=''; $('sectionSelect').value=''; $('manualSection').value=''; $('deliveryGrade').value=''; updateAlertCount(); setMessage(''); },0));
     document.addEventListener('click',async e=>{
       const ds=e.target.closest('[data-delete-student]'); if(ds){if(confirm('¿Eliminar este estudiante del padrón local?')){await window.BoletasDB.deleteStudent(ds.dataset.deleteStudent);await loadAll();}}
       const db=e.target.closest('[data-delete-boleta]'); if(db){if(confirm('¿Eliminar esta boleta guardada?')){await window.BoletasDB.deleteBoleta(db.dataset.deleteBoleta);await loadAll();}}
