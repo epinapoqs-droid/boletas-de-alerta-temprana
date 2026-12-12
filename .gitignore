@@ -1,0 +1,28 @@
+# Datos de estudiantes: nunca en este repo público
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+!templates/*.xlsx
+*.sqlite
+*.sqlite-*
+*.db
+data/
+respaldo*.json
+backup*.json
+*.bundle
+
+# Secretos y entorno
+.env
+.env.*
+.vercel/
+
+# Dependencias y compilados
+node_modules/
+.next/
+out/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
