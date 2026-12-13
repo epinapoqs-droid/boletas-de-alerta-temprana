@@ -58,3 +58,20 @@ export function aStudent(e: EstudianteFila) {
 }
 
 export const ESTUDIANTE_COLUMNAS = 'id, id_externo, cedula, nombre, apellido1, apellido2, fecha_nacimiento, telefono, correo, direccion, encargado_nombre, encargado_telefono, encargado_correo, observaciones';
+
+// Estudiante nuevo (solo admin o docentes con la casilla "Crea estudiantes"). Va a una sección desde el inicio.
+export const nuevoEstudianteSchema = z.object({
+  seccion_id: z.uuid('Elige la sección.'),
+  nombre: z.string().trim().min(1, 'Escribe el nombre.').max(80),
+  apellido1: z.string().trim().min(1, 'Escribe el primer apellido.').max(80),
+  apellido2: texto(80),
+  cedula: texto(30),
+  fecha_nacimiento: z.union([z.literal(''), z.iso.date('Fecha no válida.')]).default(''),
+  telefono: texto(40),
+  correo,
+  direccion: texto(300),
+  encargado_nombre: texto(160),
+  encargado_telefono: texto(40),
+  encargado_correo: correo,
+});
+export type NuevoEstudiante = z.infer<typeof nuevoEstudianteSchema>;

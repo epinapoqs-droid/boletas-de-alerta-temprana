@@ -9,6 +9,7 @@ Los archivos de `migrations/` son la fuente de verdad. Cada uno se aplica una so
 | 20261213170430 | `esquema_inicial.sql` | 13 tablas, funciones de acceso, RLS, grants y los 74 indicadores ATO. |
 | 20261213170616 | `ajustes_permisos_y_politicas.sql` | Quita privilegios sobrantes (`TRUNCATE`, `REFERENCES`, `TRIGGER`), separa las políticas de administrador por acción y cierra `public.rls_auto_enable()` a la API. |
 | 20261213175009 | `guardar_boleta.sql` | Columna `estudiantes.observaciones` y la función `public.guardar_boleta(p_id, p)`, que crea o actualiza una boleta con sus alertas, acciones y contactos en una sola transacción. `security invoker`: RLS decide qué puede guardar el docente. Solo la ejecuta `authenticated`. |
+| 20261213205301 | `traslados_y_nuevos_estudiantes.sql` | Traslados y alta de estudiantes. Columna `docentes.puede_crear_estudiantes` (la casilla "Crea estudiantes" del panel), columnas `matriculas.registrado_por` y `motivo`, índice único de una matrícula vigente por estudiante y año. Funciones `secciones_del_colegio()`, `buscar_estudiantes(texto)`, `trasladar_estudiante(estudiante, sección, motivo)` y `crear_estudiante(p)`: públicas `security invoker` que llaman a su gemela en `private` (`security definer`). Solo `authenticated`. |
 
 ## Tablas
 
@@ -41,6 +42,14 @@ La app no escribe en `boletas` y sus tablas hijas por separado: llama a `rpc('gu
 - "Eliminar" en la app no borra: cambia el estado a `Eliminada`.
 
 Probado en PGlite: crea y edita en la sección propia; no edita boletas de otro docente; no crea en otra sección ni para un estudiante de otra sección; un error revierte todo; `anon` no puede ejecutarla.
+
+## Traslados y estudiantes nuevos
+
+- **Mover de sección** (`rpc('trasladar_estudiante', { p_estudiante, p_seccion, p_motivo })`): cualquier docente activo del colegio. Cierra la matrícula vigente (`vigente = false`, `fecha_fin`, `estado = 'trasladado'`), abre otra en la sección nueva con `registrado_por` y `motivo`, y pasa a la sección nueva las boletas **abiertas** (Activada, En proceso, En espera). Las Cerradas y Eliminadas se quedan como historial. Bloquea la matrícula (`for update`) para que dos docentes no lo muevan a la vez.
+- **Buscar** (`rpc('buscar_estudiantes', { p_texto })`): todo el colegio, mínimo 2 letras, máximo 30 resultados, y **solo** nombre, cédula, código y sección. La ficha (contactos) y las boletas siguen protegidas por RLS: las ve solo el docente de la sección.
+- **Destinos** (`rpc('secciones_del_colegio')`): todas las secciones activas del colegio.
+- **Crear** (`rpc('crear_estudiante', { p })`): el administrador o un docente con `puede_crear_estudiantes`. Exige nombre, primer apellido y sección; rechaza una cédula que ya exista en el colegio.
+- Un docente no puede darse el permiso a sí mismo: `docentes` solo lo edita el administrador (RLS).
 
 ## Quién ve qué (RLS)
 

@@ -5,7 +5,7 @@ import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
 
-type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
+type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
 type Credencial = { id_externo: string; nombre: string; correo: string; password: string | null; accion: string };
 type Cargado = { ok: true; docentes: Docente[] } | { ok: false; error: string };
 
@@ -65,6 +65,10 @@ export default function AdminPage() {
     event.preventDefault();
     void ejecutar(() => api<Credencial>('/api/admin/docentes', json(form)), r => { setCredenciales([r]); setNuevo(false); setForm({ nombre: '', apellido1: '', apellido2: '', correo: '' }); setAviso('Docente agregado. Asígnale su sección en la base escolar.'); });
   }
+  function permisoCrear(d: Docente) {
+    const nuevo = !d.puede_crear_estudiantes;
+    void ejecutar(() => api('/api/admin/permisos', json({ docente_id: d.id, puede_crear_estudiantes: nuevo })), () => setAviso(nuevo ? `${d.nombre} ya puede crear estudiantes.` : `${d.nombre} ya no puede crear estudiantes.`));
+  }
   async function descargarExcel() {
     setError('');
     const r = await fetch('/api/admin/credenciales', json(credenciales));
@@ -79,7 +83,7 @@ export default function AdminPage() {
       <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
-    <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña con patrón:</strong> nombre + inicial del primer apellido + 123 (Carlos Elizondo → carlose123). Es fácil de adivinar: pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado.</span></div>
+    <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña con patrón:</strong> nombre + inicial del primer apellido + 123 (Carlos Elizondo → carlose123). Es fácil de adivinar: pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente.</span></div>
 
     {credenciales.length > 0 && <div className="panel admin-creds"><div className="panel-head"><div><h2>Contraseñas para entregar</h2><p>Descárgalas ahora: al salir de esta página no se pueden volver a ver.</p></div><div className="row-actions"><button className="btn primary small-btn" onClick={() => void descargarExcel()}><ArrowDownToLine size={15}/> Descargar Excel</button><button className="icon-button" aria-label="Cerrar" onClick={() => setCredenciales([])}><X size={16}/></button></div></div>
       <div className="table-wrap"><table><thead><tr><th>DOCENTE</th><th>USUARIO</th><th>CONTRASEÑA</th><th>RESULTADO</th></tr></thead><tbody>{credenciales.map(c => <tr key={c.correo}><td>{c.nombre}</td><td>{c.correo}</td><td><code>{c.password ?? '—'}</code></td><td>{c.accion}</td></tr>)}</tbody></table></div></div>}
@@ -87,10 +91,11 @@ export default function AdminPage() {
     <div className="panel directory-panel"><div className="toolbar"><div className="search-field"><Search size={17}/><input placeholder="Buscar docente, correo o sección…" value={busca} onChange={e => setBusca(e.target.value)}/></div>
       <button className="btn secondary small-btn" disabled={ocupado || !elegidos.length} onClick={() => crearConPatron(elegidos)}><KeyRound size={15}/> Crear o restablecer ({elegidos.length})</button>
       <span className="result-count">{docentes.length} docentes · {sinCuenta} sin cuenta</span></div>
-      <div className="table-wrap"><table><thead><tr><th/><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
+      <div className="table-wrap"><table><thead><tr><th/><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th title="Puede agregar estudiantes nuevos">CREA ESTUDIANTES</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
         {lista.map(d => <tr key={d.id}><td><input type="checkbox" aria-label={`Elegir a ${d.nombre}`} checked={elegidos.includes(d.id)} onChange={() => alternar(d.id)}/></td>
           <td><strong>{d.nombre}</strong>{d.es_admin && <span className="chip-admin">admin</span>}<br/><small>{d.id_externo}</small></td><td>{d.correo}</td><td>{d.secciones || '—'}</td>
           <td>{d.bloqueado ? <span className="status-pill status-red">Bloqueada</span> : d.tiene_cuenta ? <span className="status-pill status-green">Activa</span> : <span className="status-pill status-gray">Sin cuenta</span>}</td>
+          <td>{d.es_admin ? <small>siempre</small> : <input type="checkbox" aria-label={`Permitir que ${d.nombre} cree estudiantes`} title="Puede agregar estudiantes nuevos" disabled={ocupado} checked={d.puede_crear_estudiantes} onChange={() => permisoCrear(d)}/>}</td>
           <td>{fechaCorta(d.ultimo_ingreso)}</td>
           <td><div className="row-actions"><button className="icon-button" title="Escribir una contraseña" aria-label="Escribir una contraseña" onClick={() => { setManual(d); setPassManual(''); }}><KeyRound size={15}/></button>{d.tiene_cuenta && !d.es_yo && <button className="icon-button danger-icon" title={d.bloqueado ? 'Desbloquear' : 'Bloquear'} aria-label={d.bloqueado ? 'Desbloquear' : 'Bloquear'} onClick={() => bloquear(d)}>{d.bloqueado ? <Unlock size={15}/> : <Lock size={15}/>}</button>}</div></td></tr>)}
       </tbody></table>{cargando ? <div className="empty-state">Cargando docentes…</div> : !lista.length && <div className="empty-state"><div className="empty-icon"><Users size={22}/></div><strong>No hay docentes para mostrar</strong></div>}</div></div>
