@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, Database, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
+import EstadoSupabase from './estado-supabase';
 
 type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
 type Credencial = { id_externo: string; nombre: string; correo: string; password: string | null; accion: string };
@@ -84,6 +85,7 @@ export default function AdminPage() {
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña:</strong> nombre + inicial del primer apellido + 3 números al azar (Carlos Elizondo → carlose482, distinta para cada docente). Pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente.</span></div>
+    <EstadoSupabase/>
 
     {credenciales.length > 0 && <div className="panel admin-creds"><div className="panel-head"><div><h2>Contraseñas para entregar</h2><p>Descárgalas ahora: al salir de esta página no se pueden volver a ver.</p></div><div className="row-actions"><button className="btn primary small-btn" onClick={() => void descargarExcel()}><ArrowDownToLine size={15}/> Descargar Excel</button><button className="icon-button" aria-label="Cerrar" onClick={() => setCredenciales([])}><X size={16}/></button></div></div>
       <div className="table-wrap"><table><thead><tr><th>DOCENTE</th><th>USUARIO</th><th>CONTRASEÑA</th><th>RESULTADO</th></tr></thead><tbody>{credenciales.map(c => <tr key={c.correo}><td>{c.nombre}</td><td>{c.correo}</td><td><code>{c.password ?? '—'}</code></td><td>{c.accion}</td></tr>)}</tbody></table></div></div>}
