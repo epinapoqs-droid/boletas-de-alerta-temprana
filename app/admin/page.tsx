@@ -49,7 +49,7 @@ export default function AdminPage() {
   }
   function crearConPatron(ids: string[]) {
     if (!ids.length) { setError('Elige al menos un docente.'); return; }
-    if (!window.confirm(`Se creará la cuenta o se cambiará la contraseña de ${ids.length} docente(s) con el patrón nombre + inicial + 123. ¿Seguir?`)) return;
+    if (!window.confirm(`Se creará la cuenta o se cambiará la contraseña de ${ids.length} docente(s) con nombre + inicial + 3 números al azar. ¿Seguir?`)) return;
     void ejecutar(() => api<Credencial[]>('/api/admin/cuentas', json({ docente_ids: ids, modo: 'patron' })), r => { setCredenciales(r); setElegidos([]); setAviso(`Listo: ${r.length} cuenta(s). Descarga el Excel para entregar las contraseñas.`); });
   }
   function guardarManual(event: FormEvent) {
@@ -83,7 +83,7 @@ export default function AdminPage() {
       <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
-    <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña con patrón:</strong> nombre + inicial del primer apellido + 123 (Carlos Elizondo → carlose123). Es fácil de adivinar: pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente.</span></div>
+    <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña:</strong> nombre + inicial del primer apellido + 3 números al azar (Carlos Elizondo → carlose482, distinta para cada docente). Pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente.</span></div>
 
     {credenciales.length > 0 && <div className="panel admin-creds"><div className="panel-head"><div><h2>Contraseñas para entregar</h2><p>Descárgalas ahora: al salir de esta página no se pueden volver a ver.</p></div><div className="row-actions"><button className="btn primary small-btn" onClick={() => void descargarExcel()}><ArrowDownToLine size={15}/> Descargar Excel</button><button className="icon-button" aria-label="Cerrar" onClick={() => setCredenciales([])}><X size={16}/></button></div></div>
       <div className="table-wrap"><table><thead><tr><th>DOCENTE</th><th>USUARIO</th><th>CONTRASEÑA</th><th>RESULTADO</th></tr></thead><tbody>{credenciales.map(c => <tr key={c.correo}><td>{c.nombre}</td><td>{c.correo}</td><td><code>{c.password ?? '—'}</code></td><td>{c.accion}</td></tr>)}</tbody></table></div></div>}

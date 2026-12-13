@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireDocente, todas } from '@/lib/session';
@@ -48,14 +49,16 @@ export async function usuariosPorCorreo(admin: ReturnType<typeof createAdminClie
   }
 }
 
-// Contraseña con el patrón que eligió el colegio: primer nombre + inicial del primer apellido + 123,
-// en minúsculas, sin tildes ni espacios. Ej.: Carlos Elizondo → carlose123.
+// Contraseña que eligió el colegio: primer nombre + inicial del primer apellido + 3 números al azar,
+// en minúsculas, sin tildes ni espacios. Ej.: Carlos Elizondo → carlose482.
+// Los números salen de node:crypto (randomInt), distintos para cada docente y cada vez que se restablece.
 // Es predecible: cada docente puede cambiarla desde "Mi contraseña".
 export function contrasenaPatron(nombre: string, apellido1: string) {
   const limpio = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const primer = limpio((nombre || '').trim().split(/\s+/)[0] ?? '');
   const inicial = limpio(apellido1 || '').slice(0, 1);
-  const base = `${primer}${inicial}123`;
+  const numeros = String(randomInt(0, 1000)).padStart(3, '0');
+  const base = `${primer}${inicial}${numeros}`;
   return base.length >= 6 ? base : `${base}docente`;
 }
 

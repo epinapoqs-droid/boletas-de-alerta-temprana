@@ -20,7 +20,7 @@ Desde el 2026-12-13 la app usa **Supabase** en lugar de SQLite (ver `supabase/RE
 ## Cómo funciona la versión web
 
 - **Entrada con usuario y contraseña** (cambio del 2026-12-13): el usuario es el correo institucional. Las cuentas las crea el administrador del colegio en `/admin`; no hay registro libre. Cuando el correo está en la tabla `docentes`, la base lo reconoce y le muestra solo sus secciones.
-- **Panel de administración (`/admin`, solo `es_admin`):** lista de docentes con estado de su cuenta y último ingreso; crear cuentas (todas las que faltan o las elegidas) con el patrón *nombre + inicial del primer apellido + 123*; escribir una contraseña a mano; bloquear y desbloquear; agregar un docente; descargar un Excel con las credenciales recién creadas (no se guardan).
+- **Panel de administración (`/admin`, solo `es_admin`):** lista de docentes con estado de su cuenta y último ingreso; crear cuentas (todas las que faltan o las elegidas) con *nombre + inicial del primer apellido + 3 números al azar*; escribir una contraseña a mano; bloquear y desbloquear; agregar un docente; descargar un Excel con las credenciales recién creadas (no se guardan).
 - **Mi contraseña (`/cuenta`):** cada docente cambia la suya. El patrón es fácil de adivinar: conviene cambiarlo.
 - **Permisos en la base (RLS):** cada consulta usa la sesión del docente; Supabase decide qué filas ve. La app nunca usa la clave `service_role`.
 - **Lo que hace el docente:** ver sus secciones y estudiantes, corregir datos de contacto, crear y editar boletas, marcarlas como eliminadas y descargarlas en la plantilla Excel ATO.

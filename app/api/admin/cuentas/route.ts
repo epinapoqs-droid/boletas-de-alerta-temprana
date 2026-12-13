@@ -5,7 +5,7 @@ import { errorJson } from '@/lib/session';
 
 const schema = z.object({
   docente_ids: z.array(z.uuid()).min(1, 'Elige al menos un docente.').max(500),
-  // 'patron' = nombre + inicial + 123 · 'manual' = la contraseña que escribe el admin (solo para un docente)
+  // 'patron' = nombre + inicial + 3 números al azar · 'manual' = la contraseña que escribe el admin (solo para un docente)
   modo: z.enum(['patron', 'manual']).default('patron'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(72).optional(),
 });
