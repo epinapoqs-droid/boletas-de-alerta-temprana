@@ -19,7 +19,9 @@ Desde el 2026-12-13 la app usa **Supabase** en lugar de SQLite (ver `supabase/RE
 
 ## Cómo funciona la versión web
 
-- **Entrada sin contraseña:** el docente escribe su correo y recibe un código (y un enlace). Si el correo está en la tabla `docentes`, la base lo reconoce y le muestra solo sus secciones.
+- **Entrada con usuario y contraseña** (cambio del 2026-12-13): el usuario es el correo institucional. Las cuentas las crea el administrador del colegio en `/admin`; no hay registro libre. Cuando el correo está en la tabla `docentes`, la base lo reconoce y le muestra solo sus secciones.
+- **Panel de administración (`/admin`, solo `es_admin`):** lista de docentes con estado de su cuenta y último ingreso; crear cuentas (todas las que faltan o las elegidas) con el patrón *nombre + inicial del primer apellido + 123*; escribir una contraseña a mano; bloquear y desbloquear; agregar un docente; descargar un Excel con las credenciales recién creadas (no se guardan).
+- **Mi contraseña (`/cuenta`):** cada docente cambia la suya. El patrón es fácil de adivinar: conviene cambiarlo.
 - **Permisos en la base (RLS):** cada consulta usa la sesión del docente; Supabase decide qué filas ve. La app nunca usa la clave `service_role`.
 - **Lo que hace el docente:** ver sus secciones y estudiantes, corregir datos de contacto, crear y editar boletas, marcarlas como eliminadas y descargarlas en la plantilla Excel ATO.
 - **Lo que ya no hace el docente:** crear o borrar secciones y estudiantes, ni importar Excel. Esos datos vienen de la base escolar del colegio (JSON 1.0.0 del Registro), que carga el administrador.
@@ -29,7 +31,9 @@ Desde el 2026-12-13 la app usa **Supabase** en lugar de SQLite (ver `supabase/RE
 | `proxy.ts`, `lib/supabase/proxy.ts` | Renueva la sesión en cada petición y manda a `/login` a quien no la tenga (la API responde 401). |
 | `lib/supabase/server.ts`, `client.ts`, `env.ts` | Clientes de Supabase para el servidor y el navegador. |
 | `lib/session.ts` | `requireDocente()`: comprueba la sesión y busca al docente; traduce errores de la base. |
-| `app/login/`, `app/auth/confirm`, `app/auth/signout` | Entrada con código o enlace, y salida. |
+| `app/login/`, `app/auth/signout` | Entrada con correo y contraseña, y salida. `app/auth/confirm` queda para enlaces de correo (no se usa hoy). |
+| `app/admin`, `app/api/admin/*`, `lib/admin.ts`, `lib/supabase/admin.ts` | Panel de administración. Las rutas comprueban `es_admin` y solo tocan docentes del colegio del admin; usan la clave secreta solo en el servidor. |
+| `app/cuenta` | Cambiar la propia contraseña. |
 | `app/api/*` | Secciones, estudiantes, boletas y exportación a Excel, sobre Supabase. |
 
 ## Variables de entorno
@@ -38,6 +42,7 @@ Ver `.env.example`. **Nunca** se escriben en el repo: las crea la integración V
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+- `SUPABASE_SECRET_KEY` — **solo servidor**, para el panel de administración. La pega el dueño de la cuenta en Vercel; nunca va al repo ni al navegador.
 
 ## Uso local
 

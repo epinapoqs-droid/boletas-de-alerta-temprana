@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { contrasenaPatron, docentesDelColegio, requireAdmin, usuariosPorCorreo } from '@/lib/admin';
+import { errorJson } from '@/lib/session';
+
+const schema = z.object({
+  docente_ids: z.array(z.uuid()).min(1, 'Elige al menos un docente.').max(500),
+  // 'patron' = nombre + inicial + 123 · 'manual' = la contraseña que escribe el admin (solo para un docente)
+  modo: z.enum(['patron', 'manual']).default('patron'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(72).optional(),
+});
+
+// Crea la cuenta (si no existe) o cambia la contraseña de los docentes elegidos.
+// Devuelve las contraseñas UNA vez, para entregarlas; no se guardan en ningún lado.
+export async function POST(request: Request) {
+  const parsed = schema.safeParse(await request.json());
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Revisa los datos.' }, { status: 400 });
+  const { docente_ids, modo, password } = parsed.data;
+  if (modo === 'manual' && (!password || docente_ids.length !== 1)) {
+    return NextResponse.json({ error: 'La contraseña escrita a mano es para un solo docente.' }, { status: 400 });
+  }
+  const s = await requireAdmin();
+  if (s.error) return s.error;
+  try {
+    const docentes = (await docentesDelColegio(s.supabase, s.docente.institucion_id)).filter(d => docente_ids.includes(d.id));
+    if (!docentes.length) return NextResponse.json({ error: 'Esos docentes no son de tu colegio.' }, { status: 404 });
+    const cuentas = await usuariosPorCorreo(s.admin);
+    const resultado = [];
+    for (const d of docentes) {
+      const pass = modo === 'manual' ? password! : contrasenaPatron(d.nombre, d.apellido1);
+      const existente = cuentas.get(d.correo.toLowerCase());
+      const r = existente
+        ? await s.admin.auth.admin.updateUserById(existente.id, { password: pass })
+        : await s.admin.auth.admin.createUser({ email: d.correo.toLowerCase(), password: pass, email_confirm: true });
+      resultado.push({
+        id_externo: d.id_externo, nombre: d.nombre_completo, correo: d.correo,
+        password: r.error ? null : pass, accion: r.error ? `error: ${r.error.message}` : existente ? 'contraseña cambiada' : 'cuenta creada',
+      });
+    }
+    return NextResponse.json(resultado);
+  } catch (e) {
+    return errorJson(e as { code?: string });
+  }
+}
