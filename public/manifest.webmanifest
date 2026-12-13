@@ -1,0 +1,11 @@
+{
+  "name": "Boletas de Alerta Temprana",
+  "short_name": "Boletas ATO",
+  "description": "Registro y seguimiento de boletas de alerta temprana oportuna.",
+  "lang": "es-CR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f9",
+  "theme_color": "#26323e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

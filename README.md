@@ -1,41 +1,29 @@
-# Boletas de Alerta Temprana (ATO)
+# Boletas de Alerta Temprana (ATO) — versión web
 
-Aplicación estática para GitHub Pages: crea boletas ATO en el navegador, administra un padrón local e integra carga opcional a OneDrive. No es la aplicación de Registro.
+App Next.js para llenar las boletas de alerta temprana (ATO) del MEP, con Supabase (base de datos e inicio de sesión) y Vercel (publicación).
 
-## Publicar en GitHub Pages
+> **Este repositorio es público.** Nunca se suben datos reales de estudiantes: ni Excel con nombres, ni bases SQLite, ni respaldos JSON, ni archivos `.env`. El `.gitignore` los bloquea.
 
-1. Crea un repositorio y sube el contenido completo de esta carpeta, incluida `templates/` y `vendor/`.
-2. En **Settings → Pages**, publica la rama `main` desde la carpeta raíz (`/(root)`).
-3. Abre la dirección de GitHub Pages. Para instalarla como aplicación de escritorio, usa la opción de instalar del navegador.
+## Ramas
 
-El service worker permite conservar la interfaz y el machote en caché después de la primera visita. Para evitar una versión anterior, actualiza la página tras publicar cambios.
+| Rama | Contenido |
+| --- | --- |
+| `main` | Esta app Next.js (en construcción hacia Supabase + Vercel). |
+| `estatica-github-pages` | Versión estática anterior, publicada en GitHub Pages: https://epinapoqs-droid.github.io/boletas-de-alerta-temprana/ |
 
-## Pantalla de acceso
+## Origen del código
 
-La aplicación muestra una pantalla que solicita una clave compartida antes de mostrar la interfaz. La clave inicial se entrega al administrador del proyecto y se puede distribuir a los docentes por un medio separado.
+El código de `app/`, `lib/`, `public/`, `templates/` y los archivos de configuración se copió el 2026-12-13 de la app local `boletas-de-alerta-temprana` (Next.js + SQLite, puerto 3001). No se copiaron `data/`, `node_modules/`, `.next/` ni `paquete-portable/`. La app local no se modifica desde aquí.
 
-Esta pantalla es una barrera sencilla de uso: GitHub Pages y el repositorio siguen siendo públicos. El código HTML/JavaScript y el verificador se pueden inspeccionar, y una persona con conocimientos técnicos puede omitir la pantalla. No uses aquí contraseñas institucionales ni guardes datos reales de estudiantes en GitHub. Para control de acceso real se requiere proteger el sitio en el servicio de alojamiento o utilizar autenticación institucional.
+Por ahora la app todavía usa SQLite (`lib/db.ts`); el siguiente paso es cambiarla a Supabase (`@supabase/ssr`) con inicio de sesión por correo.
 
-## Funciones
+## Uso local
 
-- Formulario ATO con los 74 indicadores, estados, observaciones, fechas, plan de atención y contacto familiar.
-- Gestión de secciones y padrón de estudiantes, ingreso desde el formulario e importación de `.xlsx`, `.xls` y `.csv` con vista previa.
-- Descarga Excel rellenando el machote institucional `templates/BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx` (boleta, seguimiento y plan de atención). No usa el formato genérico de salida temprana.
-- Respaldo e importación de los datos en JSON.
-- Carga a OneDrive: con Microsoft Entra y Graph configurados se carga directamente; sin Client ID, la app descarga el Excel y abre la carpeta compartida para iniciar sesión y subirlo manualmente. El botón de descarga local se mantiene disponible por separado.
+```bash
+npm install
+npm run dev   # http://localhost:3002
+```
 
-## Datos y límites
+## Plantilla
 
-Los estudiantes, secciones, boletas y ajustes se guardan en IndexedDB en el navegador del docente. No se suben al repositorio ni se comparten automáticamente entre profesores o computadoras. GitHub Pages aloja archivos estáticos; no ofrece una base de datos compartida ni backend. Mantén respaldos JSON fuera del repositorio y nunca subas archivos con datos reales de estudiantes.
-
-La dirección OneDrive directa solo abre el servicio. La verificación real de la cuenta institucional y la carga automática requieren iniciar sesión con Entra ID. Para limitar la institución, define los dominios aprobados.
-
-## Configuración de Entra ID
-
-Registra una aplicación de plataforma **Single-page application (SPA)** en Microsoft Entra ID. Agrega como redirect URI la dirección exacta de GitHub Pages del proyecto, por ejemplo `https://usuario.github.io/repositorio/`. Configura permiso delegado de Microsoft Graph `Files.ReadWrite` (y `User.Read`) y el consentimiento requerido por la organización. En la app, abre **Configurar nube** y guarda Client ID, Tenant ID, dominio institucional, correo del docente y nombre de carpeta.
-
-Los valores de `config.js` y los ajustes de la interfaz son visibles al público en el navegador. No incluyas secretos, contraseñas, tokens, listas ni boletas en GitHub. Usa el Client ID público de la SPA únicamente; Microsoft no entrega secretos de cliente a una app estática.
-
-## Dependencias del navegador
-
-Las bibliotecas ExcelJS, SheetJS y MSAL Browser están incluidas en `vendor/`. La aplicación carga `templates/` al generar un Excel; asegúrate de publicar ese directorio junto con los archivos de la raíz.
+`templates/BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx` es la plantilla vacía oficial de la boleta ATO (sin datos de estudiantes).

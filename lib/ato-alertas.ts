@@ -1,4 +1,8 @@
-window.ATO_DIMENSIONES = [
+/** Catálogo de alertas de la Boleta de Alerta Temprana Oportuna. */
+export interface ATOAlerta { codigo: number; descripcion: string }
+export interface ATODimension { nombre: string; color: string; bgColor: string; alertas: ATOAlerta[] }
+
+export const ATO_DIMENSIONES: ATODimension[] = [
   { nombre: 'Desempeño Educativo', color: '#4f46e5', bgColor: '#eef2ff', alertas: [
     {codigo:1,descripcion:'Reincorporación de matrícula'},{codigo:2,descripcion:'Repitencia (ha repetido una o más veces)'},{codigo:3,descripcion:'Sobreedad (dos o más años de sobreedad)'},{codigo:4,descripcion:'Traslados frecuentes de institución educativa'},{codigo:5,descripcion:'Bajo rendimiento académico (nota inferior a 65)'},{codigo:6,descripcion:'Expulsión o exclusión temporal'},{codigo:7,descripcion:'Ausentismo recurrente'},{codigo:8,descripcion:'Dificultades en lectoescritura'},{codigo:9,descripcion:'Dificultades de aprendizaje'},
   ]},
@@ -28,7 +32,4 @@ window.ATO_DIMENSIONES = [
   ]},
 ];
 
-window.ATO_ESTADOS = ['Activada', 'En proceso', 'En espera', 'Cerrada', 'Eliminada'];
-
-
-
+export const ATO_ESTADOS = ['Activada', 'En proceso', 'En espera', 'Cerrada', 'Eliminada'] as const;
