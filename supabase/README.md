@@ -42,6 +42,36 @@ Las funciones de acceso están en el esquema `private`, que la API no expone: `m
 
 Comprobado el 2026-12-13 en una base de prueba (PGlite) con dos docentes y un administrador: el docente A no ve ni edita la boleta del docente B, no puede crear boletas en otra sección ni moverlas a otra sección, y no puede crear niveles. El asesor de seguridad de Supabase quedó sin avisos.
 
+## Datos de prueba
+
+`seed.sql` tiene la base **ficticia** `COL-PRUEBA-001` (machote 1.0.0 del Registro: identificaciones con prefijo `0-`, correos `@colegio-prueba.test`). Se genera con:
+
+```bash
+node scripts/base-escolar-a-seed.mjs "<ruta>/base-escolar-prueba-5niveles-con-ato.json" supabase/seed.sql --admin DOC-0025
+```
+
+- El script se niega a generar nada si `metadata.source` no es `datos-de-prueba` o si algún correo de docente no termina en `.test`: **nunca** se usa con una base real.
+- Resuelve los `id_externo` a `uuid` con `join`s y se puede ejecutar varias veces sin duplicar (`on conflict do nothing` y `not exists` para acciones y contactos).
+- Las fechas vacías pasan a `null`.
+- `--admin` marca a un docente con `es_admin` (la base de prueba no trae ninguno). Por defecto, el último.
+
+**Cargado en `boletas-ato` el 2026-12-13:**
+
+| Tabla | Filas |
+| --- | --- |
+| instituciones | 1 |
+| anios_lectivos | 1 |
+| niveles | 5 |
+| docentes | 25 (admin: `DOC-0025`, docente25@colegio-prueba.test) |
+| secciones / docente_seccion | 25 / 25 (cada sección con su profesor guía) |
+| estudiantes / matriculas | 250 / 250 (10 por sección) |
+| boletas | 15 |
+| boleta_alertas / plan_acciones / contactos_familia | 39 / 26 / 15 |
+
+Comprobado con `scripts/huella-datos.sql`: las 12 huellas md5 de Supabase coinciden con las de una base local cargada con `seed.sql`. Con RLS, el guía de 7-4 (docente04) ve 1 sección, 10 estudiantes y 1 boleta; el guía de 7-1 (docente01) ve su sección y ninguna boleta; el admin ve todo.
+
+**Para volver a cargarlo:** correr `seed.sql` (conector `execute_sql`, editor SQL del panel o `supabase db reset` en local). No borra nada: solo agrega lo que falte.
+
 ## Para agregar un cambio
 
 1. Crear `migrations/<AAAAMMDDHHMMSS>_<nombre>.sql`.
