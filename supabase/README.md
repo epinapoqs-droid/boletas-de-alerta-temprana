@@ -8,6 +8,7 @@ Los archivos de `migrations/` son la fuente de verdad. Cada uno se aplica una so
 | --- | --- | --- |
 | 20261213170430 | `esquema_inicial.sql` | 13 tablas, funciones de acceso, RLS, grants y los 74 indicadores ATO. |
 | 20261213170616 | `ajustes_permisos_y_politicas.sql` | Quita privilegios sobrantes (`TRUNCATE`, `REFERENCES`, `TRIGGER`), separa las políticas de administrador por acción y cierra `public.rls_auto_enable()` a la API. |
+| 20261213175009 | `guardar_boleta.sql` | Columna `estudiantes.observaciones` y la función `public.guardar_boleta(p_id, p)`, que crea o actualiza una boleta con sus alertas, acciones y contactos en una sola transacción. `security invoker`: RLS decide qué puede guardar el docente. Solo la ejecuta `authenticated`. |
 
 ## Tablas
 
@@ -28,6 +29,18 @@ Siguen la base escolar JSON 1.0.0 del Registro Académico MEP. Todas usan `id uu
 | `boleta_alertas` | `alertas` | Códigos 1–74. |
 | `plan_acciones` | `acciones` | |
 | `contactos_familia` | `contactos` | |
+
+## Función `guardar_boleta`
+
+La app no escribe en `boletas` y sus tablas hijas por separado: llama a `rpc('guardar_boleta', { p_id, p })`.
+
+- `p_id = null` crea; con un id, actualiza y **reemplaza** alertas, acciones y contactos.
+- `p` (jsonb): `estudiante_id`, `seccion_id`, `fecha_registro`, `estado`, `observaciones`, `fecha_activacion`, `fecha_cierre`, `alertas` (lista de códigos), `acciones` (`accion`, `fecha_inicio`, `fecha_final`, `responsable`, `observaciones`, `institucion_referida`) y `contactos` (`fecha`, `via_contacto`, `persona_contactada`, `comentarios`). Las fechas vacías pasan a `null`.
+- Si algo falla (por ejemplo una alerta que no existe), no queda nada a medias.
+- Errores: `42501` sin docente o sin permiso, `P0002` boleta ajena o inexistente.
+- "Eliminar" en la app no borra: cambia el estado a `Eliminada`.
+
+Probado en PGlite: crea y edita en la sección propia; no edita boletas de otro docente; no crea en otra sección ni para un estudiante de otra sección; un error revierte todo; `anon` no puede ejecutarla.
 
 ## Quién ve qué (RLS)
 

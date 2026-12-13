@@ -1,21 +1,21 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { asId, db } from '@/lib/db';
+import { z } from 'zod';
+import { requireDocente, errorJson } from '@/lib/session';
+import { leerBoleta } from '@/lib/boleta-detalle';
 
 export const runtime = 'nodejs';
 
 const templateName = 'BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const id = asId((await params).id);
-  if (!id) return NextResponse.json({ error: 'Boleta no válida.' }, { status: 400 });
-
-  const boleta = db.prepare(`SELECT b.*, st.first_name, st.first_surname, st.second_surname,
-      st.national_id, st.student_number, st.guardian_name, st.guardian_phone, st.birth_date,
-      sec.name AS section_name, sec.grade, sec.school_year
-    FROM boletas b JOIN students st ON st.id=b.student_id
-    JOIN sections sec ON sec.id=b.section_id WHERE b.id=?`).get(id) as Record<string, unknown> | undefined;
+  const id = (await params).id;
+  if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: 'Boleta no válida.' }, { status: 400 });
+  const sesion = await requireDocente();
+  if (sesion.error) return sesion.error;
+  const { boleta, error } = await leerBoleta(sesion.supabase, id);
+  if (error) return errorJson(error);
   if (!boleta) return NextResponse.json({ error: 'No encontré esa boleta.' }, { status: 404 });
 
   const templatePath = path.join(process.cwd(), 'templates', templateName);
@@ -25,10 +25,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const ExcelJS = (await import('exceljs')).default;
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(templatePath);
-    const alertCodes = (db.prepare('SELECT alert_code FROM boleta_alerts WHERE boleta_id=? ORDER BY alert_code').all(id) as { alert_code: number }[]).map(row => row.alert_code);
+    const alertCodes = boleta.alert_codes;
     const alertSet = new Set(alertCodes);
-    const actions = db.prepare('SELECT * FROM action_plans WHERE boleta_id=? ORDER BY id').all(id) as Record<string, unknown>[];
-    const contacts = db.prepare('SELECT * FROM family_contacts WHERE boleta_id=? ORDER BY id').all(id) as Record<string, unknown>[];
+    const actions = boleta.actions;
+    const contacts = boleta.contacts;
     const surnames = [boleta.first_surname, boleta.second_surname].filter(Boolean).join(' ');
     const fullName = surnames ? `${surnames}, ${boleta.first_name || ''}` : String(boleta.first_name || '');
     const sheet = workbook.getWorksheet('2.BOLETA_III_CICLO_Y_EDUC__DIV_');

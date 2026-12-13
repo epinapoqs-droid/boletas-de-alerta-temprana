@@ -1,36 +1,25 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { db } from '@/lib/db';
+import { errorJson, requireDocente, todas } from '@/lib/session';
 
-export const runtime = 'nodejs';
-
-const sectionSchema = z.object({
-  name: z.string().trim().min(1, 'Indica el nombre de la sección.').max(80),
-  grade: z.string().trim().max(50).default(''),
-  school_year: z.string().trim().max(12).default(''),
-});
-
+// Secciones que el docente puede ver (RLS), con cuántos estudiantes vigentes y boletas tiene cada una.
 export async function GET() {
-  const sections = db.prepare(`
-    SELECT s.*, COUNT(DISTINCT st.id) AS student_count,
-           COUNT(DISTINCT b.id) AS boleta_count
-    FROM sections s
-    LEFT JOIN students st ON st.section_id = s.id
-    LEFT JOIN boletas b ON b.section_id = s.id
-    GROUP BY s.id
-    ORDER BY s.school_year DESC, s.grade, s.name
-  `).all();
-  return NextResponse.json(sections);
-}
-
-export async function POST(request: Request) {
-  const parsed = sectionSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+  const s = await requireDocente();
+  if (s.error) return s.error;
+  const { supabase } = s;
   try {
-    const result = db.prepare('INSERT INTO sections (name, grade, school_year) VALUES (?, ?, ?)')
-      .run(parsed.data.name, parsed.data.grade, parsed.data.school_year);
-    return NextResponse.json({ id: Number(result.lastInsertRowid), ...parsed.data }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: 'Ya existe una sección con ese nombre, nivel y año.' }, { status: 409 });
+    const [secciones, matriculas, boletas] = await Promise.all([
+      todas<{ id: string; nombre: string; id_externo: string; niveles: { nombre: string } | null; anios_lectivos: { anio: number } | null }>((a, b) =>
+        supabase.from('secciones').select('id, nombre, id_externo, niveles(nombre, orden), anios_lectivos(anio)').order('id_externo').range(a, b)),
+      todas<{ seccion_id: string }>((a, b) => supabase.from('matriculas').select('seccion_id').eq('vigente', true).range(a, b)),
+      todas<{ seccion_id: string }>((a, b) => supabase.from('boletas').select('seccion_id').neq('estado', 'Eliminada').range(a, b)),
+    ]);
+    const cuenta = (filas: { seccion_id: string }[]) => filas.reduce((m, f) => m.set(f.seccion_id, (m.get(f.seccion_id) ?? 0) + 1), new Map<string, number>());
+    const est = cuenta(matriculas), bol = cuenta(boletas);
+    return NextResponse.json(secciones.map(x => ({
+      id: x.id, name: x.nombre, grade: x.niveles?.nombre ?? '', school_year: String(x.anios_lectivos?.anio ?? ''),
+      student_count: est.get(x.id) ?? 0, boleta_count: bol.get(x.id) ?? 0,
+    })));
+  } catch (e) {
+    return errorJson(e as { code?: string });
   }
 }

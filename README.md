@@ -8,20 +8,43 @@ App Next.js para llenar las boletas de alerta temprana (ATO) del MEP, con Supaba
 
 | Rama | Contenido |
 | --- | --- |
-| `main` | Esta app Next.js (en construcción hacia Supabase + Vercel). |
+| `main` | Esta app Next.js con Supabase (falta publicarla en Vercel). |
 | `estatica-github-pages` | Versión estática anterior, publicada en GitHub Pages: https://epinapoqs-droid.github.io/boletas-de-alerta-temprana/ |
 
 ## Origen del código
 
 El código de `app/`, `lib/`, `public/`, `templates/` y los archivos de configuración se copió el 2026-12-13 de la app local `boletas-de-alerta-temprana` (Next.js + SQLite, puerto 3001). No se copiaron `data/`, `node_modules/`, `.next/` ni `paquete-portable/`. La app local no se modifica desde aquí.
 
-Por ahora la app todavía usa SQLite (`lib/db.ts`); el siguiente paso es cambiarla a Supabase (`@supabase/ssr`) con inicio de sesión por correo.
+Desde el 2026-12-13 la app usa **Supabase** en lugar de SQLite (ver `supabase/README.md`).
+
+## Cómo funciona la versión web
+
+- **Entrada sin contraseña:** el docente escribe su correo y recibe un código (y un enlace). Si el correo está en la tabla `docentes`, la base lo reconoce y le muestra solo sus secciones.
+- **Permisos en la base (RLS):** cada consulta usa la sesión del docente; Supabase decide qué filas ve. La app nunca usa la clave `service_role`.
+- **Lo que hace el docente:** ver sus secciones y estudiantes, corregir datos de contacto, crear y editar boletas, marcarlas como eliminadas y descargarlas en la plantilla Excel ATO.
+- **Lo que ya no hace el docente:** crear o borrar secciones y estudiantes, ni importar Excel. Esos datos vienen de la base escolar del colegio (JSON 1.0.0 del Registro), que carga el administrador.
+
+| Archivo | Para qué |
+| --- | --- |
+| `proxy.ts`, `lib/supabase/proxy.ts` | Renueva la sesión en cada petición y manda a `/login` a quien no la tenga (la API responde 401). |
+| `lib/supabase/server.ts`, `client.ts`, `env.ts` | Clientes de Supabase para el servidor y el navegador. |
+| `lib/session.ts` | `requireDocente()`: comprueba la sesión y busca al docente; traduce errores de la base. |
+| `app/login/`, `app/auth/confirm`, `app/auth/signout` | Entrada con código o enlace, y salida. |
+| `app/api/*` | Secciones, estudiantes, boletas y exportación a Excel, sobre Supabase. |
+
+## Variables de entorno
+
+Ver `.env.example`. **Nunca** se escriben en el repo: las crea la integración Vercel ↔ Supabase y en la PC se bajan con `vercel env pull .env.local`.
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 
 ## Uso local
 
 ```bash
 npm install
-npm run dev   # http://localhost:3002
+vercel env pull .env.local   # una vez, para tener las variables
+npm run dev                  # http://localhost:3002
 ```
 
 ## Plantilla
