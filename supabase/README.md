@@ -10,6 +10,7 @@ Los archivos de `migrations/` son la fuente de verdad. Cada uno se aplica una so
 | 20261213170616 | `ajustes_permisos_y_politicas.sql` | Quita privilegios sobrantes (`TRUNCATE`, `REFERENCES`, `TRIGGER`), separa las políticas de administrador por acción y cierra `public.rls_auto_enable()` a la API. |
 | 20261213175009 | `guardar_boleta.sql` | Columna `estudiantes.observaciones` y la función `public.guardar_boleta(p_id, p)`, que crea o actualiza una boleta con sus alertas, acciones y contactos en una sola transacción. `security invoker`: RLS decide qué puede guardar el docente. Solo la ejecuta `authenticated`. |
 | 20261213205301 | `traslados_y_nuevos_estudiantes.sql` | Traslados y alta de estudiantes. Columna `docentes.puede_crear_estudiantes` (la casilla "Crea estudiantes" del panel), columnas `matriculas.registrado_por` y `motivo`, índice único de una matrícula vigente por estudiante y año. Funciones `secciones_del_colegio()`, `buscar_estudiantes(texto)`, `trasladar_estudiante(estudiante, sección, motivo)` y `crear_estudiante(p)`: públicas `security invoker` que llaman a su gemela en `private` (`security definer`). Solo `authenticated`. |
+| 20261213211357 | `importar_base_escolar.sql` | Carga de la base escolar JSON 1.0.0 del Registro: columna `instituciones.codigo_mep`, funciones `private.norm`, `private.fecha` y `importar_base(p, p_aplicar)` (simulacro con `p_aplicar = false`). Solo el administrador. |
 
 ## Tablas
 
@@ -50,6 +51,20 @@ Probado en PGlite: crea y edita en la sección propia; no edita boletas de otro 
 - **Destinos** (`rpc('secciones_del_colegio')`): todas las secciones activas del colegio.
 - **Crear** (`rpc('crear_estudiante', { p })`): el administrador o un docente con `puede_crear_estudiantes`. Exige nombre, primer apellido y sección; rechaza una cédula que ya exista en el colegio.
 - Un docente no puede darse el permiso a sí mismo: `docentes` solo lo edita el administrador (RLS).
+
+## Carga de la base escolar (`importar_base`)
+
+Pantalla **Administración → Cargar base escolar** (`/admin/base`). El navegador lee el JSON, lo revisa con el mismo machote que el Registro (`lib/base-escolar.ts`) y llama directo a Supabase: `rpc('importar_base', { p, p_aplicar })`. El archivo no pasa por Vercel ni por GitHub.
+
+- `p_aplicar = false` (simulacro): hace toda la carga dentro de un bloque, arma el resumen y lo deshace.
+- Colegio: por código MEP (el relleno `0000` no cuenta) o por nombre; si no coincide, se rechaza.
+- **Primera carga real sobre el colegio de prueba** (`COL-PRUEBA-001` y un archivo que no es `datos-de-prueba`): borra secciones, estudiantes, matrículas y boletas ficticias, y el colegio toma nombre, código e id del archivo. Docentes y cuentas se quedan.
+- Docentes: por correo, luego por nombre completo (si hay uno solo), luego por código. Un guía que no coincide se crea **sin cuenta** (sin correo en el archivo → `sin-correo+…@pendiente.invalid`).
+- Secciones: por código del Registro, luego por nombre en el mismo año. El guía del archivo reemplaza al anterior.
+- Estudiantes: por código, luego por cédula, y sin cédula por apellidos + nombre sin tildes. Si ya existe solo se completan los datos vacíos.
+- Matrículas vigentes: si la web ya tiene al estudiante en otra sección ese año, **gana la web** y se lista en el resumen.
+- Boletas ATO: una sola vez por id; van a la sección vigente del estudiante.
+- Todo en una transacción: si algo falla, no queda nada a medias. Probado con 2400 estudiantes: menos de 3 s.
 
 ## Quién ve qué (RLS)
 

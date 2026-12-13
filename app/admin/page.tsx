@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, Database, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
 
 type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
 type Credencial = { id_externo: string; nombre: string; correo: string; password: string | null; accion: string };
@@ -80,7 +80,7 @@ export default function AdminPage() {
 
   return <main className="admin-shell"><div className="content-wrap">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRACIÓN</div><h1>Cuentas de docentes</h1><p>Crea el usuario de cada docente (su correo institucional) y su contraseña, cámbiala o bloquea la entrada.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
+      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><Link className="btn secondary" href="/admin/base"><Database size={16}/> Cargar base escolar</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña:</strong> nombre + inicial del primer apellido + 3 números al azar (Carlos Elizondo → carlose482, distinta para cada docente). Pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente.</span></div>
