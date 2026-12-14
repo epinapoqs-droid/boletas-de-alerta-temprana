@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, DatabaseBackup, FileClock, FolderOpen, FolderSync, X } from 'lucide-react';
 
 type Bitacora = { id: string; mes: string; origen: 'automatico' | 'manual'; generado_en: string; total: number; sha256: string; generado_por: string; archivo: string };
-type Descarga = { id: string; descargado_en: string; bytes: number; sha256: string; por: string };
+type Descarga = { id: string; descargado_en: string; bytes: number; sha256: string; origen: 'web' | 'github'; por: string };
 type Datos = { bitacoras: Bitacora[]; descargas: Descarga[]; ultimo?: { dias: number | null; aviso: boolean; limite: number } };
 type Cargado = { ok: true; datos: Datos } | { ok: false; error: string };
 
@@ -148,9 +148,9 @@ export default function RespaldoPage() {
           <td><button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void trabajo('b', async () => { guardarEnDescargas(await bajar(`/api/respaldo/bitacoras/${b.id}`)); })}><ArrowDownToLine size={15}/> JSON</button></td></tr>)}
       </tbody></table>{cargando ? <div className="empty-state">Cargando…</div> : !datos.bitacoras.length && <div className="empty-state"><div className="empty-icon"><FileClock size={22}/></div><strong>Todavía no hay bitácoras</strong><span>La primera automática se guarda el 1 de enero con diciembre. Puedes generar una ahora.</span></div>}</div></div>
 
-    <div className="panel directory-panel" style={{ marginTop: 15 }}><div className="panel-head"><div><h2>Últimos respaldos completos descargados</h2><p>Registro que nadie puede borrar.</p></div></div>
-      <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>POR</th><th>TAMAÑO</th><th>SHA-256</th></tr></thead><tbody>
-        {datos.descargas.map(d => <tr key={d.id}><td>{fecha(d.descargado_en)}</td><td>{d.por || '—'}</td><td>{tamano(d.bytes)}</td><td><code title={d.sha256}>{d.sha256.slice(0, 12)}…</code></td></tr>)}
-      </tbody></table>{!cargando && !datos.descargas.length && <div className="empty-state"><strong>Todavía no se ha descargado ningún respaldo completo</strong></div>}</div></div>
+    <div className="panel directory-panel" style={{ marginTop: 15 }}><div className="panel-head"><div><h2>Últimos respaldos completos</h2><p>Los bajados desde aquí (JSON) y los semanales cifrados de GitHub. Registro que nadie puede borrar.</p></div></div>
+      <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>ORIGEN</th><th>POR</th><th>TAMAÑO</th><th>SHA-256</th></tr></thead><tbody>
+        {datos.descargas.map(d => <tr key={d.id}><td>{fecha(d.descargado_en)}</td><td>{d.origen === 'github' ? <span className="status-pill status-green">GitHub semanal</span> : <span className="status-pill status-blue">Web (JSON)</span>}</td><td>{d.origen === 'github' ? 'automático' : d.por || '—'}</td><td>{tamano(d.bytes)}</td><td><code title={d.sha256}>{d.sha256.slice(0, 12)}…</code></td></tr>)}
+      </tbody></table>{!cargando && !datos.descargas.length && <div className="empty-state"><strong>Todavía no hay ningún respaldo completo</strong></div>}</div></div>
   </div></main>;
 }

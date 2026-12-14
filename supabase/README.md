@@ -13,6 +13,7 @@ Los archivos de `migrations/` son la fuente de verdad. Cada uno se aplica una so
 | 20261213211357 | `importar_base_escolar.sql` | Carga de la base escolar JSON 1.0.0 del Registro: columna `instituciones.codigo_mep`, funciones `private.norm`, `private.fecha` y `importar_base(p, p_aplicar)` (simulacro con `p_aplicar = false`). Solo el administrador. |
 | 20261213215217 | `docentes_eligen_secciones.sql` | Cada docente marca sus secciones en la pestaña "Secciones": `secciones_para_elegir()` (todas las del colegio con nivel, guía y cantidad de estudiantes) y `elegir_seccion(sección, true/false)`, que crea o borra su fila en `docente_seccion` con rol `docente`. La sección de la que es guía no se puede quitar desde ahí. |
 | 20261214152905 | `bitacora_respaldo_e_historial_ato.sql` | Bitácora mensual de boletas (`bitacoras_ato`, `generar_bitacora_ato`, tarea `pg_cron` del día 1 a las 00:05 CR), respaldo completo del colegio (`respaldo_completo()` + registro `respaldos_descargas`) e historial ATO por estudiante (`historial_ato_estudiante`). Permisos nuevos en `docentes`: `puede_ver_historial_ato` y `puede_respaldar`. |
+| 20261214171430 | `respaldos_origen.sql` | `respaldos_descargas.origen` (`web` = JSON desde la app, `github` = respaldo semanal cifrado del repo privado `boletas-respaldos`, anotado por su flujo de GitHub Actions). Los dos cuentan para el aviso de último respaldo. |
 
 ## Tablas
 
