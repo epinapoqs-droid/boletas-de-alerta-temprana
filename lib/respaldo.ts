@@ -20,3 +20,10 @@ export function nombreBitacora(mes: string, origen: string, generadoEn: string) 
 }
 
 export const sinCache = { 'Cache-Control': 'no-store' };
+
+// Días desde el último respaldo completo descargado (null si nunca se ha bajado uno).
+export const DIAS_AVISO_RESPALDO = 7;
+export function diasDesde(iso: string | null | undefined) {
+  if (!iso) return null;
+  return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+}

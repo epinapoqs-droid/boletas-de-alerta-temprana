@@ -121,6 +121,19 @@ Comprobado con `scripts/huella-datos.sql`: las 12 huellas md5 de Supabase coinci
 
 **Para volver a cargarlo:** correr `seed.sql` (conector `execute_sql`, editor SQL del panel o `supabase db reset` en local). No borra nada: solo agrega lo que falte.
 
+## Restaurar un respaldo completo
+
+El plan gratis de Supabase no da respaldos descargables. El respaldo propio es el JSON que se baja en **Bitácora y respaldo** (`respaldo-boletas-ATO-AAAAMMDDHHMM.json`).
+
+1. Crear un proyecto de Supabase nuevo (o usar uno vacío) y aplicar **todas** las migraciones de `supabase/migrations`, en orden.
+2. En la computadora, fuera del repo: `node scripts/restaurar-respaldo.mjs <respaldo.json> [salida.sql]`. Muestra el SHA-256 del archivo (compararlo con el de la tabla «Últimos respaldos completos») y los conteos. Se niega a escribir dentro de un repositorio.
+3. Ejecutar el `.sql` en el editor SQL del proyecto de destino (o con `psql`). Corre en una sola transacción: si el colegio ya existe o falta un dato, falla y no deja nada a medias. Al final comprueba los conteos de cada tabla.
+4. Crear en Auth el usuario del administrador con su mismo correo: el disparador lo vincula. Desde `/admin`, volver a crear las cuentas de los docentes. Poner las variables del proyecto nuevo en Vercel.
+
+Conserva los mismos `id`, así que las relaciones, bitácoras y permisos quedan iguales. No restaura `respaldos_descargas` ni los usuarios de Auth (las contraseñas no se respaldan).
+
+**Probado** con `scripts/probar-restauracion.mjs` (PGlite, datos ficticios): las 14 tablas quedan idénticas a la original (huella md5 de todas las columnas), el admin restaurado entra y ve todo, una segunda restauración y un respaldo dañado se rechazan sin dejar nada a medias, y restaura también en un esquema con columnas nuevas.
+
 ## Para agregar un cambio
 
 1. Crear `migrations/<AAAAMMDDHHMMSS>_<nombre>.sql`.

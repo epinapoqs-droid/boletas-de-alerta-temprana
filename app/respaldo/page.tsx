@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, DatabaseBackup, FileC
 
 type Bitacora = { id: string; mes: string; origen: 'automatico' | 'manual'; generado_en: string; total: number; sha256: string; generado_por: string; archivo: string };
 type Descarga = { id: string; descargado_en: string; bytes: number; sha256: string; por: string };
-type Datos = { bitacoras: Bitacora[]; descargas: Descarga[] };
+type Datos = { bitacoras: Bitacora[]; descargas: Descarga[]; ultimo?: { dias: number | null; aviso: boolean; limite: number } };
 type Cargado = { ok: true; datos: Datos } | { ok: false; error: string };
 
 // Acceso a carpetas del navegador (Chrome y Edge en computadora). Tipos mínimos: no todos los navegadores lo tienen.
@@ -124,6 +124,7 @@ export default function RespaldoPage() {
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
 
+    {!cargando && datos.ultimo && <div className={datos.ultimo.aviso ? 'aviso-respaldo' : 'aviso-respaldo ok'}>{datos.ultimo.aviso ? <AlertTriangle size={17}/> : <Check size={17}/>}<span>{datos.ultimo.dias === null ? <><strong>Todavía no hay ningún respaldo completo.</strong> Haz el primero con el botón de abajo.</> : datos.ultimo.aviso ? <><strong>El último respaldo completo es de hace {datos.ultimo.dias} días.</strong> Conviene hacer uno al menos cada {datos.ultimo.limite} días.</> : <><strong>Respaldo al día:</strong> el último es de {datos.ultimo.dias === 0 ? 'hoy' : `hace ${datos.ultimo.dias} día(s)`}.</>}</span></div>}
     <div className="panel respaldo-panel"><div className="panel-head"><div><h2>Respaldo en tu carpeta</h2><p>Un clic guarda el <strong>respaldo completo</strong> (todas las tablas del colegio: docentes, secciones, estudiantes, matrículas, boletas con alertas, acciones y contactos, y bitácoras) y las <strong>bitácoras mensuales</strong> que falten. Se crean las subcarpetas <code>respaldo-completo</code> y <code>bitacoras</code>; nada se borra.</p></div></div>
       <div className="respaldo-acciones">
         {conCarpetas ? <>
