@@ -8,6 +8,8 @@ export type Docente = {
   correo: string;
   es_admin: boolean;
   puede_crear_estudiantes: boolean;
+  puede_ver_historial_ato: boolean;
+  puede_respaldar: boolean;
   instituciones: { nombre: string } | null;
 };
 
@@ -23,7 +25,7 @@ export async function requireDocente(): Promise<Ok | Fallo> {
 
   const { data: docente, error } = await supabase
     .from('docentes')
-    .select('id, institucion_id, nombre_completo, correo, es_admin, puede_crear_estudiantes, instituciones(nombre)')
+    .select('id, institucion_id, nombre_completo, correo, es_admin, puede_crear_estudiantes, puede_ver_historial_ato, puede_respaldar, instituciones(nombre)')
     .eq('auth_user_id', sub)
     .eq('estado', 'active')
     .maybeSingle();

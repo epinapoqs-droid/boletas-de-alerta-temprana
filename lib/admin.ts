@@ -22,7 +22,7 @@ export async function requireAdmin() {
 
 export type DocenteFila = {
   id: string; id_externo: string; nombre: string; apellido1: string; apellido2: string;
-  nombre_completo: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; estado: string; auth_user_id: string | null;
+  nombre_completo: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; estado: string; auth_user_id: string | null;
 };
 
 // Docentes del colegio del administrador. Se leen con la sesión (RLS), así el admin
@@ -30,7 +30,7 @@ export type DocenteFila = {
 export async function docentesDelColegio(supabase: Awaited<ReturnType<typeof requireDocente>>['supabase'], institucionId: string) {
   if (!supabase) return [];
   return todas<DocenteFila>((a, b) => supabase.from('docentes')
-    .select('id, id_externo, nombre, apellido1, apellido2, nombre_completo, correo, es_admin, puede_crear_estudiantes, estado, auth_user_id')
+    .select('id, id_externo, nombre, apellido1, apellido2, nombre_completo, correo, es_admin, puede_crear_estudiantes, puede_ver_historial_ato, puede_respaldar, estado, auth_user_id')
     .eq('institucion_id', institucionId)
     .order('apellido1').order('nombre')
     .range(a, b));

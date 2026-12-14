@@ -12,6 +12,7 @@ Los archivos de `migrations/` son la fuente de verdad. Cada uno se aplica una so
 | 20261213205301 | `traslados_y_nuevos_estudiantes.sql` | Traslados y alta de estudiantes. Columna `docentes.puede_crear_estudiantes` (la casilla "Crea estudiantes" del panel), columnas `matriculas.registrado_por` y `motivo`, índice único de una matrícula vigente por estudiante y año. Funciones `secciones_del_colegio()`, `buscar_estudiantes(texto)`, `trasladar_estudiante(estudiante, sección, motivo)` y `crear_estudiante(p)`: públicas `security invoker` que llaman a su gemela en `private` (`security definer`). Solo `authenticated`. |
 | 20261213211357 | `importar_base_escolar.sql` | Carga de la base escolar JSON 1.0.0 del Registro: columna `instituciones.codigo_mep`, funciones `private.norm`, `private.fecha` y `importar_base(p, p_aplicar)` (simulacro con `p_aplicar = false`). Solo el administrador. |
 | 20261213215217 | `docentes_eligen_secciones.sql` | Cada docente marca sus secciones en la pestaña "Secciones": `secciones_para_elegir()` (todas las del colegio con nivel, guía y cantidad de estudiantes) y `elegir_seccion(sección, true/false)`, que crea o borra su fila en `docente_seccion` con rol `docente`. La sección de la que es guía no se puede quitar desde ahí. |
+| 20261214152905 | `bitacora_respaldo_e_historial_ato.sql` | Bitácora mensual de boletas (`bitacoras_ato`, `generar_bitacora_ato`, tarea `pg_cron` del día 1 a las 00:05 CR), respaldo completo del colegio (`respaldo_completo()` + registro `respaldos_descargas`) e historial ATO por estudiante (`historial_ato_estudiante`). Permisos nuevos en `docentes`: `puede_ver_historial_ato` y `puede_respaldar`. |
 
 ## Tablas
 
@@ -66,6 +67,16 @@ Pantalla **Administración → Cargar base escolar** (`/admin/base`). El navegad
 - Matrículas vigentes: si la web ya tiene al estudiante en otra sección ese año, **gana la web** y se lista en el resumen.
 - Boletas ATO: una sola vez por id; van a la sección vigente del estudiante.
 - Todo en una transacción: si algo falla, no queda nada a medias. Probado con 2400 estudiantes: menos de 3 s.
+
+## Bitácora mensual, respaldo e historial ATO
+
+- **`bitacoras_ato`**: una fila por cada bitácora generada (nunca se pisa ni se borra). `contenido` es el JSON del mes con todas las boletas **creadas** en la web ese mes (hora de Costa Rica): estudiante, nivel, sección, docente, fechas, estado, alertas con descripción, cantidad de acciones y contactos, y un resumen (por estado, nivel, sección y 10 alertas más frecuentes). `sha256` es la huella de `contenido::text`, que es exactamente lo que se descarga.
+- **Automática:** `pg_cron`, tarea `bitacora-ato-mensual`, `5 6 1 * *` (06:05 UTC = 00:05 CR del día 1) → `private.generar_bitacoras_automaticas()`, una por colegio con el mes anterior; no se repite.
+- **Manual:** `generar_bitacora_ato(p_mes date)`; meses futuros se rechazan.
+- **Respaldo completo:** `respaldo_completo()` devuelve el texto de un JSON con todas las tablas del colegio (`to_jsonb` de cada fila; `docentes` sin `auth_user_id`) y anota la descarga en `respaldos_descargas` (quién, cuándo, bytes, SHA-256). Sirve para reconstruir la base: el plan gratis de Supabase no da respaldos descargables.
+- **Quién:** bitácoras, respaldo y registro de descargas → admin y docentes con `puede_respaldar` (`private.puedo_respaldar`). Solo lectura por la API: nadie inserta, edita ni borra.
+- **Historial ATO:** `historial_ato_estudiante(p_estudiante)` → boletas del estudiante (sin las Eliminadas) con fecha, estado, sección, año y cantidad de alertas. Solo admin y docentes con `puede_ver_historial_ato`; el docente sigue sin poder leer esas boletas por la tabla.
+- Los permisos los marca el admin en `/admin` (casillas "Historial ATO" y "Respaldo"); un docente no puede cambiar su propia fila.
 
 ## Quién ve qué (RLS)
 
