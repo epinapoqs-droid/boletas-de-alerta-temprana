@@ -132,14 +132,15 @@ export default function AsistenciaPage() {
   }
 
   const sinMaterias = !cargando && !base.asignaciones.length;
+  const abrirMisMaterias = () => void trabajo('secc', async () => {
+    if (!base.secciones.length) throw new Error('Primero marca tus secciones en la pestaña «Secciones» de la página principal.');
+    const s = base.secciones[0]; setAgregar({ seccion: s.id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: s.id }) });
+  });
 
   return <main className="admin-shell"><div className="content-wrap">
     <div className="page-heading"><div><div className="eyebrow">ASISTENCIA</div><h1>Registro de asistencia</h1><p>Todos empiezan presentes: marca solo tardías, ausencias y escapadas. Al confirmar, si un estudiante suma 3 ausencias seguidas en la materia, se activa su boleta ATO.</p></div>
       <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link>
-        <button className="btn secondary" disabled={!!ocupado} onClick={() => void trabajo('secc', async () => {
-          if (!base.secciones.length) throw new Error('Primero marca tus secciones en la pestaña «Secciones» de la página principal.');
-          const s = base.secciones[0]; setAgregar({ seccion: s.id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: s.id }) });
-        })}><Plus size={16}/> Mis materias</button></div></div>
+        <button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div></div>
 
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
@@ -150,7 +151,9 @@ export default function AsistenciaPage() {
       <ul>{noLeidos.slice(0, 8).map(a => <li key={a.id}><span className={`status-pill ${a.tipo === 'ato_creada' ? 'status-red' : 'status-amber'}`}>{a.tipo === 'ato_creada' ? 'Boleta activada' : 'Alerta agregada'}</span> {a.texto}</li>)}</ul></div>}
 
     {sinMaterias && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes materias</strong>
-      <span>Pulsa «Mis materias» y marca las que das en cada una de tus secciones. Si no aparece una sección, márcala primero en «Secciones» de la página principal.</span></div></div>}
+      <span>{todas ? 'Ningún docente del colegio ha elegido sus materias todavía.' : 'Las materias del catálogo no aparecen solas: cada docente marca las que da en cada una de sus secciones. Si no aparece una sección, márcala primero en «Secciones» de la página principal.'}</span>
+      <div className="row-actions"><button className="btn primary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Elegir mis materias</button>
+        {base.lleva && <button className="btn secondary" disabled={!!ocupado} onClick={() => void trabajo('ver', async () => { const t = !todas; setTodas(t); setDetalle(null); aplicarBase(await cargarBase(t)); })}>{todas ? 'Ver solo las mías' : 'Ver todo el colegio'}</button>}</div></div></div>}
 
     {!sinMaterias && <div className="asis-layout">
       <aside className="panel asis-materias"><div className="panel-head"><div><h2>{todas ? 'Todo el colegio' : 'Mis materias'}</h2><p>{cargando ? 'Cargando…' : `${base.asignaciones.length} materia(s)`}</p></div></div>
