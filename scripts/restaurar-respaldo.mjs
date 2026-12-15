@@ -24,6 +24,10 @@ import path from 'node:path';
 const ORDEN = [
   'instituciones', 'anios_lectivos', 'niveles', 'docentes', 'secciones', 'docente_seccion',
   'estudiantes', 'matriculas', 'boletas', 'boleta_alertas', 'plan_acciones', 'contactos_familia', 'bitacoras_ato',
+  // Catálogo y asistencia (2026-12-15). Si el respaldo es anterior, vienen vacías y se omiten.
+  'materias', 'plan_estudios', 'bloques_horario', 'asignaciones', 'asignacion_estudiantes',
+  'asistencia_sesiones', 'asistencia_lista', 'asistencia_excepciones', 'asistencia_historial',
+  'asistencia_avisos', 'asistencia_ato_disparos', 'asistencia_ajustes', 'asistencia_justif_docente',
 ];
 
 function fallar(msg) { console.error(`\nERROR: ${msg}\n`); process.exit(1); }
@@ -71,6 +75,8 @@ lineas.push('-- Requiere todas las migraciones aplicadas y que el colegio NO exi
 lineas.push('-- CONTIENE DATOS PERSONALES: no guardar en el repositorio.');
 lineas.push('');
 lineas.push('begin;');
+// Los disparadores de asistencia no bloquean sesiones cerradas ni duplican el historial mientras se restaura.
+lineas.push(`select set_config('asistencia.restaurando', 'si', true);`);
 lineas.push('');
 lineas.push(`do $chk$ begin
   if exists (select 1 from public.instituciones where id = '${inst.id}' or id_externo = ${etiqueta}${inst.id_externo}${etiqueta}) then

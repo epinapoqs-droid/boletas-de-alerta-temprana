@@ -133,7 +133,32 @@ El plan gratis de Supabase no da respaldos descargables. El respaldo propio es e
 
 Conserva los mismos `id`, así que las relaciones, bitácoras y permisos quedan iguales. No restaura `respaldos_descargas` ni los usuarios de Auth (las contraseñas no se respaldan).
 
-**Probado** con `scripts/probar-restauracion.mjs` (PGlite, datos ficticios): las 14 tablas quedan idénticas a la original (huella md5 de todas las columnas), el admin restaurado entra y ve todo, una segunda restauración y un respaldo dañado se rechazan sin dejar nada a medias, y restaura también en un esquema con columnas nuevas.
+**Probado** con `scripts/probar-restauracion.mjs` (PGlite, datos ficticios): las tablas (27 desde la migración de asistencia) quedan idénticas a la original (huella md5 de todas las columnas), el admin restaurado entra y ve todo, una segunda restauración y un respaldo dañado se rechazan sin dejar nada a medias, y restaura también en un esquema con columnas nuevas.
+
+## Registro de asistencia y ATO automático (migración `20261215153723_asistencia_y_ato_automatico.sql`)
+
+Aplicada el 2026-12-15 con el sí del usuario. Detalle de decisiones en `boletas de alertas tempranas\registro-web\BITACORA-REGISTRO-WEB.md` (fuera del repo).
+
+| Tabla | Qué guarda |
+| --- | --- |
+| `materias` | Catálogo por colegio (`codigo` único). `materia_principal_id`: materia de apoyo (FAE → Matemática). |
+| `plan_estudios` | Nivel × materia × lecciones por semana; `grupo` (p. ej. `AI+VC`). |
+| `bloques_horario` | Bloques 1–12 con hora de inicio y fin. |
+| `asignaciones` / `asignacion_estudiantes` | Docente × sección × materia; grupo dividido. |
+| `asistencia_sesiones` | Fecha, bloque, lecciones, período (I/II), estado `abierta/cerrada/reabierta`, borrado lógico. Única por (asignación, fecha, bloque) `NULLS NOT DISTINCT`. |
+| `asistencia_lista` | Lista congelada al abrir. |
+| `asistencia_excepciones` | Una fila por estudiante y lección distinta de P: `T`, `AI`, `J`, `E`, `PN` (P roja, solo materias de apoyo). |
+| `asistencia_justif_docente` | Justificación del docente en **su registro propio**: no cambia la base oficial ni el ATO. |
+| `asistencia_historial` | Inmutable, por disparadores. |
+| `asistencia_avisos` / `asistencia_ato_disparos` | Avisos de boleta ATO automática y qué sesión la disparó. |
+| `asistencia_ajustes` | Período del colegio (lo cambian admin y auxiliares). |
+| `docentes.es_auxiliar` | Auxiliar de asistencia (casilla en `/admin`). |
+
+**Reglas:** códigos REAC 2026; solo AI y E cuentan como ausentismo; nota 4 si llega a 11,11 % (igual que el Registro). Al cerrar una sesión, 3 sesiones confirmadas seguidas ausente (misma sección y materia; Matemática + FAE es una sola racha) crean la boleta `Activada` con el indicador 7 o lo agregan a la abierta, y avisan al guía, al docente de la materia principal y a quien cerró. Justificación **oficial** (AI → J en la base): solo auxiliares y admin. Justificación del **docente**: en su registro (`justificar_en_mi_registro`). Reabrir: el docente ≤ 72 h, el admin siempre.
+
+**Funciones públicas** (envoltorios `security invoker` de lógica en `private`, solo `authenticated`): `importar_catalogo`, `materias_de_seccion`, `asignar_materia`, `mis_asignaciones(p_todas)`, `definir_grupo`, `cambiar_periodo`, `abrir_sesion`, `guardar_asistencia`, `cambiar_lecciones`, `cerrar_sesion`, `reabrir_sesion`, `justificar_ausencia`, `justificar_en_mi_registro`, `eliminar_sesion`, `agregar_a_sesion`, `detalle_sesion`, `sesiones_de`, `resumen_asistencia(p_asignacion, p_periodo)`, `mis_avisos`, `marcar_avisos_leidos`. Las tablas solo tienen `select` con RLS; escribir directo da *permission denied*.
+
+**Probado** en PGlite: `scripts/probar-asistencia.mjs` (93 casos) y `scripts/probar-restauracion.mjs` (38 casos, ahora 27 tablas idénticas). Huella de Supabase tras aplicar = huella de PGlite (funciones, columnas y políticas). Asesor de seguridad: solo el aviso previo de *Leaked Password Protection*.
 
 ## Para agregar un cambio
 

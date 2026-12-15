@@ -15,5 +15,11 @@ export async function GET() {
     const dias = diasDesde(data?.descargado_en);
     respaldo = { dias, aviso: dias === null || dias > DIAS_AVISO_RESPALDO };
   }
-  return NextResponse.json({ nombre: d.nombre_completo, correo: d.correo, es_admin: d.es_admin, puede_crear_estudiantes: d.es_admin || d.puede_crear_estudiantes, puede_ver_historial: d.es_admin || d.puede_ver_historial_ato, puede_respaldar: respalda, respaldo, colegio: d.instituciones?.nombre ?? '' });
+  // Avisos de asistencia sin leer (boletas ATO activadas por ausencias). Si la migración aún no está, 0.
+  const av = await s.supabase.from('asistencia_avisos').select('id', { count: 'exact', head: true }).eq('docente_id', d.id).is('leido_en', null);
+  const avisos_asistencia = av.error ? 0 : (av.count ?? 0);
+  // Auxiliar de asistencia (columna de la migración de asistencia; si aún no existe, false).
+  const ax = await s.supabase.from('docentes').select('es_auxiliar').eq('id', d.id).maybeSingle();
+  const es_auxiliar = !ax.error && !!(ax.data as { es_auxiliar?: boolean } | null)?.es_auxiliar;
+  return NextResponse.json({ avisos_asistencia, es_auxiliar, nombre: d.nombre_completo, correo: d.correo, es_admin: d.es_admin, puede_crear_estudiantes: d.es_admin || d.puede_crear_estudiantes, puede_ver_historial: d.es_admin || d.puede_ver_historial_ato, puede_respaldar: respalda, respaldo, colegio: d.instituciones?.nombre ?? '' });
 }

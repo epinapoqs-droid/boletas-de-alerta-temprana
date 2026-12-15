@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
+import { BookOpen, AlertTriangle, ArrowDownToLine, ArrowLeft, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
 import EstadoSupabase from './estado-supabase';
 
-type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
+type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; es_auxiliar: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
 type Credencial = { id_externo: string; nombre: string; correo: string; password: string | null; accion: string };
 type Cargado = { ok: true; docentes: Docente[] } | { ok: false; error: string };
 
@@ -79,6 +79,11 @@ export default function AdminPage() {
     if (nuevo && !window.confirm(`${d.nombre} podrá descargar la bitácora mensual y el respaldo completo del colegio (datos de todos los estudiantes). ¿Dar el permiso?`)) return;
     void ejecutar(() => api('/api/admin/permisos', json({ docente_id: d.id, puede_respaldar: nuevo })), () => setAviso(nuevo ? `${d.nombre} ya puede descargar la bitácora y el respaldo.` : `${d.nombre} ya no puede descargar la bitácora ni el respaldo.`));
   }
+  function permisoAuxiliar(d: Docente) {
+    const nuevo = !d.es_auxiliar;
+    if (nuevo && !window.confirm(`${d.nombre} será auxiliar: verá la asistencia de todo el colegio, podrá justificar ausencias, cambiar el período y crear cuentas de encargados. ¿Dar el permiso?`)) return;
+    void ejecutar(() => api('/api/admin/permisos', json({ docente_id: d.id, es_auxiliar: nuevo })), () => setAviso(nuevo ? `${d.nombre} ya es auxiliar de asistencia.` : `${d.nombre} ya no es auxiliar.`));
+  }
   async function descargarExcel() {
     setError('');
     const r = await fetch('/api/admin/credenciales', json(credenciales));
@@ -90,7 +95,7 @@ export default function AdminPage() {
 
   return <main className="admin-shell"><div className="content-wrap">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRACIÓN</div><h1>Cuentas de docentes</h1><p>Crea el usuario de cada docente (su correo institucional) y su contraseña, cámbiala o bloquea la entrada.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><Link className="btn secondary" href="/admin/base"><Database size={16}/> Cargar base escolar</Link><Link className="btn secondary" href="/respaldo"><FileClock size={16}/> Bitácora y respaldo</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
+      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><Link className="btn secondary" href="/admin/base"><Database size={16}/> Cargar base escolar</Link><Link className="btn secondary" href="/admin/catalogo"><BookOpen size={16}/> Catálogo de materias</Link><Link className="btn secondary" href="/respaldo"><FileClock size={16}/> Bitácora y respaldo</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña:</strong> nombre + inicial del primer apellido + 3 números al azar (Carlos Elizondo → carlose482, distinta para cada docente). Pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente. <strong>Historial ATO:</strong> quien tenga la casilla ve, al crear una boleta, cuántas boletas ATO tiene ya el estudiante; los demás no ven nada. <strong>Respaldo:</strong> quien la tenga puede descargar la bitácora mensual y el respaldo completo del colegio.</span></div>
@@ -102,13 +107,14 @@ export default function AdminPage() {
     <div className="panel directory-panel"><div className="toolbar"><div className="search-field"><Search size={17}/><input placeholder="Buscar docente, correo o sección…" value={busca} onChange={e => setBusca(e.target.value)}/></div>
       <button className="btn secondary small-btn" disabled={ocupado || !elegidos.length} onClick={() => crearConPatron(elegidos)}><KeyRound size={15}/> Crear o restablecer ({elegidos.length})</button>
       <span className="result-count">{docentes.length} docentes · {sinCuenta} sin cuenta</span></div>
-      <div className="table-wrap"><table><thead><tr><th/><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th title="Puede agregar estudiantes nuevos">CREA ESTUDIANTES</th><th title="Ve cuántas boletas ATO tiene ya el estudiante al crear una">HISTORIAL ATO</th><th title="Descarga la bitácora mensual y el respaldo completo">RESPALDO</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
+      <div className="table-wrap"><table><thead><tr><th/><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th title="Puede agregar estudiantes nuevos">CREA ESTUDIANTES</th><th title="Ve cuántas boletas ATO tiene ya el estudiante al crear una">HISTORIAL ATO</th><th title="Descarga la bitácora mensual y el respaldo completo">RESPALDO</th><th title="Lleva la asistencia del colegio: ve toda, justifica, cambia el período y crea cuentas de encargados">AUXILIAR</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
         {lista.map(d => <tr key={d.id}><td><input type="checkbox" aria-label={`Elegir a ${d.nombre}`} checked={elegidos.includes(d.id)} onChange={() => alternar(d.id)}/></td>
           <td><strong>{d.nombre}</strong>{d.es_admin && <span className="chip-admin">admin</span>}<br/><small>{d.id_externo}</small></td><td>{d.correo}</td><td>{d.secciones || '—'}</td>
           <td>{d.bloqueado ? <span className="status-pill status-red">Bloqueada</span> : d.tiene_cuenta ? <span className="status-pill status-green">Activa</span> : <span className="status-pill status-gray">Sin cuenta</span>}</td>
           <td>{d.es_admin ? <small>siempre</small> : <input type="checkbox" aria-label={`Permitir que ${d.nombre} cree estudiantes`} title="Puede agregar estudiantes nuevos" disabled={ocupado} checked={d.puede_crear_estudiantes} onChange={() => permisoCrear(d)}/>}</td>
           <td>{d.es_admin ? <small>siempre</small> : <input type="checkbox" aria-label={`Permitir que ${d.nombre} vea el historial ATO`} title="Ve cuántas boletas ATO tiene ya el estudiante" disabled={ocupado} checked={d.puede_ver_historial_ato} onChange={() => permisoHistorial(d)}/>}</td>
           <td>{d.es_admin ? <small>siempre</small> : <input type="checkbox" aria-label={`Permitir que ${d.nombre} descargue la bitácora y el respaldo`} title="Descarga la bitácora mensual y el respaldo completo" disabled={ocupado} checked={d.puede_respaldar} onChange={() => permisoRespaldo(d)}/>}</td>
+          <td>{d.es_admin ? <small>siempre</small> : <input type="checkbox" aria-label={`Hacer a ${d.nombre} auxiliar de asistencia`} title="Lleva la asistencia del colegio" disabled={ocupado} checked={!!d.es_auxiliar} onChange={() => permisoAuxiliar(d)}/>}</td>
           <td>{fechaCorta(d.ultimo_ingreso)}</td>
           <td><div className="row-actions"><button className="icon-button" title="Escribir una contraseña" aria-label="Escribir una contraseña" onClick={() => { setManual(d); setPassManual(''); }}><KeyRound size={15}/></button>{d.tiene_cuenta && !d.es_yo && <button className="icon-button danger-icon" title={d.bloqueado ? 'Desbloquear' : 'Bloquear'} aria-label={d.bloqueado ? 'Desbloquear' : 'Bloquear'} onClick={() => bloquear(d)}>{d.bloqueado ? <Unlock size={15}/> : <Lock size={15}/>}</button>}</div></td></tr>)}
       </tbody></table>{cargando ? <div className="empty-state">Cargando docentes…</div> : !lista.length && <div className="empty-state"><div className="empty-icon"><Users size={22}/></div><strong>No hay docentes para mostrar</strong></div>}</div></div>

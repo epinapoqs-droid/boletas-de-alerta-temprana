@@ -8,9 +8,11 @@ const schema = z.object({
   puede_crear_estudiantes: z.boolean().optional(),
   puede_ver_historial_ato: z.boolean().optional(),
   puede_respaldar: z.boolean().optional(),
-}).refine(p => p.puede_crear_estudiantes !== undefined || p.puede_ver_historial_ato !== undefined || p.puede_respaldar !== undefined, 'Indica qué permiso cambiar.');
+  es_auxiliar: z.boolean().optional(),
+}).refine(p => p.puede_crear_estudiantes !== undefined || p.puede_ver_historial_ato !== undefined || p.puede_respaldar !== undefined || p.es_auxiliar !== undefined, 'Indica qué permiso cambiar.');
 
-// Marca o desmarca las casillas de permiso de un docente ("Crea estudiantes", "Historial ATO" y "Respaldo").
+// Marca o desmarca las casillas de permiso de un docente ("Crea estudiantes", "Historial ATO", "Respaldo" y "Auxiliar").
+// Auxiliar: lleva la asistencia del colegio (ve toda, justifica, cambia el período) y crea cuentas de encargados.
 // Se guarda con la sesión del admin (RLS): solo puede cambiar docentes de su propio colegio.
 export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => ({})));

@@ -19,7 +19,7 @@ export async function GET() {
       const c = cuentas.get(d.correo.toLowerCase());
       return {
         id: d.id, id_externo: d.id_externo, nombre: d.nombre_completo || `${d.nombre} ${d.apellido1} ${d.apellido2}`.trim(),
-        correo: d.correo, es_admin: d.es_admin, puede_crear_estudiantes: d.puede_crear_estudiantes, puede_ver_historial_ato: d.puede_ver_historial_ato, puede_respaldar: d.puede_respaldar, secciones: (guia.get(d.id) ?? []).join(', '),
+        correo: d.correo, es_admin: d.es_admin, puede_crear_estudiantes: d.puede_crear_estudiantes, puede_ver_historial_ato: d.puede_ver_historial_ato, puede_respaldar: d.puede_respaldar, es_auxiliar: d.es_auxiliar, secciones: (guia.get(d.id) ?? []).join(', '),
         tiene_cuenta: !!c, ultimo_ingreso: c?.last_sign_in_at ?? null, bloqueado: c ? estaBloqueado(c.banned_until) : false,
         es_yo: d.id === s.docente.id,
       };

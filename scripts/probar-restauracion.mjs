@@ -26,7 +26,8 @@ const as = async (db, uid, sql) => {
   try { return (await db.query(sql)).rows; } finally { await db.exec('reset role'); }
 };
 // Huella estricta: md5 de cada tabla completa (todas las columnas, mismos uuid), sin auth_user_id.
-const TABLAS = ['instituciones','anios_lectivos','niveles','docentes','secciones','docente_seccion','estudiantes','matriculas','boletas','boleta_alertas','plan_acciones','contactos_familia','bitacoras_ato','ato_indicadores'];
+const TABLAS = ['instituciones','anios_lectivos','niveles','docentes','secciones','docente_seccion','estudiantes','matriculas','boletas','boleta_alertas','plan_acciones','contactos_familia','bitacoras_ato','ato_indicadores',
+  'materias','plan_estudios','bloques_horario','asignaciones','asignacion_estudiantes','asistencia_sesiones','asistencia_lista','asistencia_excepciones','asistencia_historial','asistencia_avisos','asistencia_ato_disparos','asistencia_ajustes','asistencia_justif_docente'];
 async function huella(db) {
   const h = {};
   for (const x of TABLAS) {
@@ -49,11 +50,29 @@ const otra = (await A.query(`select id from secciones where id <> $1 limit 1`, [
 await as(A, ADMIN, `select public.trasladar_estudiante('${est.id}','${otra}','prueba de restauración')`);
 await as(A, ADMIN, `select public.generar_bitacora_ato(current_date)`);
 await as(A, ADMIN, `update docentes set puede_respaldar = true, puede_ver_historial_ato = true where id_externo = 'DOC-0001'`);
+// asistencia: catálogo mínimo, una materia, 3 sesiones cerradas con un ausente → boleta automática
+const CAT = { modulo: 'catalogo_academico', materias: [{ codigo: 'MAT', nombre: 'Matemática', tipo: 'basica' }, { codigo: 'ESP', nombre: 'Español', tipo: 'basica' }, { codigo: 'FAE', nombre: 'Matemática Reforzamiento (FAE)', tipo: 'fortalecimiento', apoya_a: 'MAT' }],
+  plan_por_nivel: { '7': { materias: [{ materia: 'MAT', lecciones_semana: 5 }, { materia: 'ESP', lecciones_semana: 5 }] } },
+  bloques_horario: { bloques: [{ numero: 1, inicio: '07:00', fin: '07:40', par: 1 }, { numero: 2, inicio: '07:40', fin: '08:20', par: 1 }] } };
+await as(A, ADMIN, `select public.importar_catalogo('${JSON.stringify(CAT)}'::jsonb, true)`);
+const sec7 = (await A.query(`select s.id from secciones s join niveles n on n.id = s.nivel_id where n.nivel = 7 order by s.nombre limit 1`)).rows[0].id;
+const mat = (await A.query(`select id from materias where codigo = 'MAT'`)).rows[0].id;
+const asg = (await as(A, ADMIN, `select public.asignar_materia('${sec7}', '${mat}', true) id`))[0].id;
+const aus = (await A.query(`select m.estudiante_id id from matriculas m where m.seccion_id = $1 and m.vigente and not exists (select 1 from boletas b where b.estudiante_id = m.estudiante_id) limit 1`, [sec7])).rows[0].id;
+for (const f of ['2026-11-02', '2026-11-04', '2026-11-06']) {
+  const s = (await as(A, ADMIN, `select public.abrir_sesion('${asg}', '${f}', 1, 2) id`))[0].id;
+  await as(A, ADMIN, `select public.guardar_asistencia('${s}', '[{"estudiante_id":"${aus}","lecciones":["AI","E"]}]'::jsonb)`);
+  await as(A, ADMIN, `select public.cerrar_sesion('${s}')`);
+}
+// justificación del docente en su registro propio (tabla aparte)
+const s1 = (await A.query(`select id from asistencia_sesiones order by fecha limit 1`)).rows[0].id;
+await as(A, ADMIN, `select public.justificar_en_mi_registro('${s1}', '${aus}', 'prueba de respaldo')`);
+await as(A, ADMIN, `select public.cambiar_periodo(2)`);
 const txt = (await as(A, ADMIN, `select public.respaldo_completo() txt`))[0].txt;
 const dir = fs.mkdtempSync('/tmp/resp-');
 fs.writeFileSync(`${dir}/respaldo.json`, txt);
 const hA = await huella(A);
-t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 15 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1, JSON.stringify(hA));
+t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 16 && hA.asistencia_sesiones.n === 3 && hA.asistencia_ato_disparos.n === 1 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1, JSON.stringify(hA));
 
 // 2) Generar el SQL con el script
 const out = execFileSync('node', [`${repo}/scripts/restaurar-respaldo.mjs`, `${dir}/respaldo.json`], { encoding: 'utf8' });
@@ -71,7 +90,7 @@ for (const x of TABLAS) t(`tabla ${x} idéntica (${hA[x].n} filas)`, hA[x].h ===
 // el admin vuelve a entrar: el disparador lo vincula y ve todo
 await B.query(`insert into auth.users values ($1,$2)`, [ADMIN, correo]);
 const vis = (await as(B, ADMIN, `select (select count(*)::int from estudiantes) e, (select count(*)::int from boletas) b, (select count(*)::int from bitacoras_ato) bi`))[0];
-t('admin restaurado entra y ve todo', vis.e === 250 && vis.b === 15 && vis.bi === 1, JSON.stringify(vis));
+t('admin restaurado entra y ve todo', vis.e === 250 && vis.b === 16 && vis.bi === 1, JSON.stringify(vis));
 const hist = await as(B, ADMIN, `select count(*)::int n from public.historial_ato_estudiante((select estudiante_id from boletas limit 1))`);
 t('funciones siguen andando tras restaurar', hist[0].n >= 1);
 const perm = (await B.query(`select puede_respaldar from docentes where id_externo='DOC-0001'`)).rows[0];
