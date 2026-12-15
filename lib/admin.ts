@@ -20,6 +20,28 @@ export async function requireAdmin() {
   return { supabase: s.supabase, docente: s.docente, admin } as const;
 }
 
+// Deja pasar al administrador o a un docente auxiliar (encargados de familia).
+export async function requireGestor() {
+  const s = await requireDocente();
+  if (s.error) return { error: s.error } as const;
+  let gestor = s.docente.es_admin;
+  if (!gestor) {
+    const { data } = await s.supabase.from('docentes').select('es_auxiliar').eq('id', s.docente.id).maybeSingle();
+    gestor = !!(data as { es_auxiliar?: boolean } | null)?.es_auxiliar;
+  }
+  if (!gestor) {
+    return { error: NextResponse.json({ error: 'Solo el administrador y los auxiliares administran las cuentas de las familias.' }, { status: 403 }) } as const;
+  }
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error('[admin]', e);
+    return { error: NextResponse.json({ error: 'El servidor todavía no tiene la clave secreta de Supabase. Revisa la configuración en Vercel.', code: 'SIN_CLAVE' }, { status: 503 }) } as const;
+  }
+  return { supabase: s.supabase, docente: s.docente, admin } as const;
+}
+
 export type DocenteFila = {
   id: string; id_externo: string; nombre: string; apellido1: string; apellido2: string;
   nombre_completo: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; es_auxiliar: boolean; estado: string; auth_user_id: string | null;
@@ -53,13 +75,13 @@ export async function usuariosPorCorreo(admin: ReturnType<typeof createAdminClie
 // en minúsculas, sin tildes ni espacios. Ej.: Carlos Elizondo → carlose482.
 // Los números salen de node:crypto (randomInt), distintos para cada docente y cada vez que se restablece.
 // Es predecible: cada docente puede cambiarla desde "Mi contraseña".
-export function contrasenaPatron(nombre: string, apellido1: string) {
+export function contrasenaPatron(nombre: string, apellido1: string, relleno = 'docente') {
   const limpio = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const primer = limpio((nombre || '').trim().split(/\s+/)[0] ?? '');
   const inicial = limpio(apellido1 || '').slice(0, 1);
   const numeros = String(randomInt(0, 1000)).padStart(3, '0');
   const base = `${primer}${inicial}${numeros}`;
-  return base.length >= 6 ? base : `${base}docente`;
+  return base.length >= 6 ? base : `${base}${relleno}`;
 }
 
 export const estaBloqueado = (bannedUntil: string | null) => !!bannedUntil && Date.parse(bannedUntil) > Date.now();

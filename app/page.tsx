@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
-import { Activity, AlertTriangle, ClipboardCheck, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, ClipboardList, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
+import { Activity, AlertTriangle, ClipboardCheck, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, ClipboardList, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
 import { ATO_DIMENSIONES, ATO_ESTADOS } from '@/lib/ato-alertas';
+import { createClient } from '@/lib/supabase/client';
 import { EMPTY_STUDENT, STUDENT_FIELDS } from '@/lib/student-fields';
 import type { StudentInput } from '@/lib/student-fields';
 
@@ -14,7 +15,7 @@ type Boleta = { id: string; registration_date: string; status: string; observati
 type ActionRow = { action: string; start_date: string; end_date: string; responsible: string; notes: string; referred_institution: string };
 type ContactRow = { contact_date: string; channel: string; person: string; notes: string };
 type StudentForm = StudentInput & { section_id: string };
-type Me = { nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial?: boolean; puede_respaldar?: boolean; respaldo?: { dias: number | null; aviso: boolean } | null; colegio: string; avisos_asistencia?: number };
+type Me = { nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial?: boolean; puede_respaldar?: boolean; respaldo?: { dias: number | null; aviso: boolean } | null; colegio: string; avisos_asistencia?: number; es_auxiliar?: boolean; buzon_no_leidos?: number };
 type HistorialAto = { boleta_id: string; id_externo: string | null; fecha_registro: string; estado: string; seccion: string; nivel: string; anio: number | null; total_alertas: number };
 type SeccionColegio = { id: string; nombre: string; nivel: string; anio: number };
 type Elegible = { id: string; nombre: string; nivel: string; guia: string; estudiantes: number; mia: boolean; soy_guia: boolean };
@@ -34,7 +35,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || 'D';
 
-type Cargado = { ok: true; me: Me; sections: Section[]; students: Student[]; boletas: Boleta[]; colegio: SeccionColegio[]; elegibles: Elegible[] } | { ok: false; noDocente: boolean; error: string };
+type Cargado = { ok: true; me: Me; sections: Section[]; students: Student[]; boletas: Boleta[]; colegio: SeccionColegio[]; elegibles: Elegible[] } | { ok: false; noDocente: boolean; familia?: boolean; error: string };
 // Pide todo lo que muestra la pantalla. No toca el estado de React: eso lo hace aplicar().
 async function cargarDatos(): Promise<Cargado> {
   try {
@@ -42,7 +43,10 @@ async function cargarDatos(): Promise<Cargado> {
     const [sections, students, boletas, colegio, elegibles] = await Promise.all([api<Section[]>('/api/sections'), api<Student[]>('/api/students'), api<Boleta[]>('/api/boletas'), api<SeccionColegio[]>('/api/colegio/secciones'), api<Elegible[]>('/api/sections/elegir')]);
     return { ok: true, me, sections, students, boletas, colegio, elegibles };
   } catch (e) {
-    return { ok: false, noDocente: e instanceof ApiError && e.code === 'NO_DOCENTE', error: e instanceof Error ? e.message : 'No se pudieron cargar los datos.' };
+    const noDocente = e instanceof ApiError && e.code === 'NO_DOCENTE';
+    // Un encargado de familia que entra por aquí va a su portal.
+    if (noDocente) { const { error } = await createClient().rpc('familia_yo'); if (!error) return { ok: false, noDocente, familia: true, error: '' }; }
+    return { ok: false, noDocente, error: e instanceof Error ? e.message : 'No se pudieron cargar los datos.' };
   }
 }
 
@@ -67,6 +71,7 @@ export default function Home() {
 
   function aplicar(r: Cargado) {
     if (r.ok) { setMe(r.me); setSections(r.sections); setStudents(r.students); setBoletas(r.boletas); setColegio(r.colegio); setElegibles(r.elegibles); }
+    else if (r.familia) { window.location.replace('/familia'); return; }
     else if (r.noDocente) setNoDocente(r.error);
     else setError(r.error);
     setLoading(false);
@@ -153,7 +158,7 @@ export default function Home() {
 
   const navItems = [{ key: 'home', label: 'Resumen', icon: LayoutDashboard }, { key: 'boletas', label: 'Boletas', icon: ShieldAlert }, { key: 'students', label: 'Estudiantes', icon: Users }, { key: 'traslados', label: 'Mover estudiantes', icon: ArrowLeftRight }, { key: 'sections', label: 'Secciones', icon: BookOpen }] as const;
   return <main className="app-shell">
-    <aside className="sidebar"><div className="brand"><div className="brand-mark"><ShieldAlert size={22} /></div><div><strong>Boletas</strong><span>de alerta temprana</span></div></div><div className="school-chip"><span className="status-dot" /> {me?.colegio || 'Conectando…'} {me?.es_admin && <span className="chip-note">Admin</span>}</div><div className="nav-label">GESTIÓN</div><nav className="side-nav">{navItems.map(item => { const Icon = item.icon; return <button key={item.key} className={`nav-item ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}><Icon size={18} /><span>{item.label}</span>{item.key === 'boletas' && boletas.length > 0 && <b>{boletas.length}</b>}</button>; })}<Link className="nav-item nav-link" href="/asistencia"><ClipboardCheck size={18} /><span>Asistencia</span>{(me?.avisos_asistencia ?? 0) > 0 && <b>{me?.avisos_asistencia}</b>}</Link>{me?.es_admin && <Link className="nav-item nav-link" href="/admin"><UserCog size={18} /><span>Administración</span></Link>}{me?.puede_respaldar && <Link className="nav-item nav-link" href="/respaldo"><FileClock size={18} /><span>Bitácora y respaldo</span></Link>}<Link className="nav-item nav-link" href="/cuenta"><KeyRound size={18} /><span>Mi contraseña</span></Link></nav><div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><HeartHandshake size={18} /></div><strong>Acompañar a tiempo</strong><p>Registra señales de riesgo y organiza acciones de apoyo para cada estudiante.</p></div><div className="user-chip"><div className="avatar">{initialsOf(me?.nombre ?? '')}</div><div><strong>{me?.nombre || 'Docente'}</strong><span>{me?.correo || ''}</span></div><form className="signout-form" action="/auth/signout" method="post"><button type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={16} /></button></form></div></div></aside>
+    <aside className="sidebar"><div className="brand"><div className="brand-mark"><ShieldAlert size={22} /></div><div><strong>Boletas</strong><span>de alerta temprana</span></div></div><div className="school-chip"><span className="status-dot" /> {me?.colegio || 'Conectando…'} {me?.es_admin && <span className="chip-note">Admin</span>}</div><div className="nav-label">GESTIÓN</div><nav className="side-nav">{navItems.map(item => { const Icon = item.icon; return <button key={item.key} className={`nav-item ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}><Icon size={18} /><span>{item.label}</span>{item.key === 'boletas' && boletas.length > 0 && <b>{boletas.length}</b>}</button>; })}<Link className="nav-item nav-link" href="/asistencia"><ClipboardCheck size={18} /><span>Asistencia</span>{(me?.avisos_asistencia ?? 0) > 0 && <b>{me?.avisos_asistencia}</b>}</Link><Link className="nav-item nav-link" href="/buzon"><Mail size={18} /><span>Buzón</span>{(me?.buzon_no_leidos ?? 0) > 0 && <b>{me?.buzon_no_leidos}</b>}</Link>{(me?.es_admin || me?.es_auxiliar) && <Link className="nav-item nav-link" href="/admin/encargados"><HeartHandshake size={18} /><span>Encargados</span></Link>}{me?.es_admin && <Link className="nav-item nav-link" href="/admin"><UserCog size={18} /><span>Administración</span></Link>}{me?.puede_respaldar && <Link className="nav-item nav-link" href="/respaldo"><FileClock size={18} /><span>Bitácora y respaldo</span></Link>}<Link className="nav-item nav-link" href="/cuenta"><KeyRound size={18} /><span>Mi contraseña</span></Link></nav><div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><HeartHandshake size={18} /></div><strong>Acompañar a tiempo</strong><p>Registra señales de riesgo y organiza acciones de apoyo para cada estudiante.</p></div><div className="user-chip"><div className="avatar">{initialsOf(me?.nombre ?? '')}</div><div><strong>{me?.nombre || 'Docente'}</strong><span>{me?.correo || ''}</span></div><form className="signout-form" action="/auth/signout" method="post"><button type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={16} /></button></form></div></div></aside>
     <section className="main-area"><header className="topbar"><div className="breadcrumbs"><span>Boletas de alerta temprana</span><ChevronRight size={15} /><strong>{navItems.find(item => item.key === tab)?.label}</strong></div><div className="top-actions"><span className="local-indicator"><span /> Guardado en la nube</span><div className="avatar small">{initialsOf(me?.nombre ?? '')}</div></div></header><div className="content-wrap">
       {message && <div className="toast success"><Check size={17} />{message}<button onClick={() => setMessage('')}><X size={15} /></button></div>}{error && <div className="toast error"><AlertTriangle size={17} />{error}<button onClick={() => setError('')}><X size={15} /></button></div>}
       {tab === 'home' && (me?.avisos_asistencia ?? 0) > 0 && <div className="aviso-respaldo"><ShieldAlert size={17}/><span><strong>{me?.avisos_asistencia} aviso(s) de asistencia:</strong> se activaron boletas ATO por 3 ausencias seguidas. <Link href="/asistencia">Ver en Asistencia</Link></span></div>}{tab === 'home' && me?.respaldo?.aviso && <div className="aviso-respaldo"><AlertTriangle size={17}/><span>{me.respaldo.dias === null ? <><strong>Todavía no hay ningún respaldo completo guardado.</strong> Supabase gratis no guarda copias: haz uno para no perder información.</> : <><strong>El último respaldo completo es de hace {me.respaldo.dias} días.</strong> Conviene hacer uno al menos cada semana.</>}</span><Link className="btn primary small-btn" href="/respaldo"><FolderSync size={15}/> Respaldar ahora</Link></div>}

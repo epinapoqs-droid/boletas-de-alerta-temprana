@@ -27,11 +27,11 @@ const as = async (db, uid, sql) => {
 };
 // Huella estricta: md5 de cada tabla completa (todas las columnas, mismos uuid), sin auth_user_id.
 const TABLAS = ['instituciones','anios_lectivos','niveles','docentes','secciones','docente_seccion','estudiantes','matriculas','boletas','boleta_alertas','plan_acciones','contactos_familia','bitacoras_ato','ato_indicadores',
-  'materias','plan_estudios','bloques_horario','asignaciones','asignacion_estudiantes','asistencia_sesiones','asistencia_lista','asistencia_excepciones','asistencia_historial','asistencia_avisos','asistencia_ato_disparos','asistencia_ajustes','asistencia_justif_docente'];
+  'materias','plan_estudios','bloques_horario','asignaciones','asignacion_estudiantes','asistencia_sesiones','asistencia_lista','asistencia_excepciones','asistencia_historial','asistencia_avisos','asistencia_ato_disparos','asistencia_ajustes','asistencia_justif_docente','encargados','encargado_estudiante','buzon_ajustes','buzon_hilos','buzon_mensajes'];
 async function huella(db) {
   const h = {};
   for (const x of TABLAS) {
-    const q = x === 'docentes' ? `select md5(coalesce(string_agg((to_jsonb(t) - 'auth_user_id')::text, '#' order by (to_jsonb(t) - 'auth_user_id')::text), '')) h, count(*)::int n from public.${x} t`
+    const q = (x === 'docentes' || x === 'encargados') ? `select md5(coalesce(string_agg((to_jsonb(t) - 'auth_user_id')::text, '#' order by (to_jsonb(t) - 'auth_user_id')::text), '')) h, count(*)::int n from public.${x} t`
                                : `select md5(coalesce(string_agg(to_jsonb(t)::text, '#' order by to_jsonb(t)::text), '')) h, count(*)::int n from public.${x} t`;
     h[x] = (await db.query(q)).rows[0];
   }
@@ -68,11 +68,18 @@ for (const f of ['2026-11-02', '2026-11-04', '2026-11-06']) {
 const s1 = (await A.query(`select id from asistencia_sesiones order by fecha limit 1`)).rows[0].id;
 await as(A, ADMIN, `select public.justificar_en_mi_registro('${s1}', '${aus}', 'prueba de respaldo')`);
 await as(A, ADMIN, `select public.cambiar_periodo(2)`);
+// encargado con cuenta y una conversación del buzón
+await as(A, ADMIN, `select public.guardar_encargado('${JSON.stringify({ cedula: '012340567', nombre: 'Ana', apellido1: 'Mora', estudiante_id: aus, parentesco: 'madre' })}'::jsonb)`);
+const FAM = '00000000-0000-0000-0000-00000000fa01';
+await A.query(`insert into auth.users values ($1, '012340567@familia.boletas-ato.invalid')`, [FAM]);
+const hilo = (await as(A, ADMIN, `select public.buzon_escribir('${aus}', 'Ausencias', 'Faltó tres días.') h`))[0].h;
+await as(A, FAM, `select public.buzon_responder('${hilo}', 'Gracias, estuvo enfermo.')`);
+await as(A, ADMIN, `select public.cambiar_ajustes_buzon(2)`);
 const txt = (await as(A, ADMIN, `select public.respaldo_completo() txt`))[0].txt;
 const dir = fs.mkdtempSync('/tmp/resp-');
 fs.writeFileSync(`${dir}/respaldo.json`, txt);
 const hA = await huella(A);
-t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 16 && hA.asistencia_sesiones.n === 3 && hA.asistencia_ato_disparos.n === 1 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1, JSON.stringify(hA));
+t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 16 && hA.asistencia_sesiones.n === 3 && hA.asistencia_ato_disparos.n === 1 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1 && hA.encargados.n === 1 && hA.buzon_mensajes.n === 2 && hA.buzon_ajustes.n === 1, JSON.stringify(hA));
 
 // 2) Generar el SQL con el script
 const out = execFileSync('node', [`${repo}/scripts/restaurar-respaldo.mjs`, `${dir}/respaldo.json`], { encoding: 'utf8' });

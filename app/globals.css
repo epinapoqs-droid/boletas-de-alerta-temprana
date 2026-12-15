@@ -32,3 +32,36 @@
 .asis-periodo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .asis-ver{display:flex;gap:6px;padding:0 18px 10px}
 .asis-jp{font-size:12px;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:2px 8px;margin-right:6px}
+
+/* ---- Encargados, portal de la familia y buzón ---- */
+.login-tabs{display:flex;gap:6px;margin-bottom:14px;background:#f1f5f9;border-radius:10px;padding:4px}
+.login-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;padding:8px;border-radius:8px;font:inherit;font-weight:600;color:#475569;cursor:pointer}
+.login-tabs button.active{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.enc-resumen{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:15px;color:#475569}
+.enc-resumen strong{color:#0f172a}
+.enc-regla{display:flex;align-items:center;gap:8px;margin-left:auto}
+.enc-regla select{padding:4px 8px}
+.enc-check{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.enc-sub{display:block;color:#64748b;font-size:12px}
+.enc-sin{color:#94a3b8}
+.enc-para{display:flex;align-items:center;gap:6px;margin:12px 0}
+.fam-tabs{display:flex;gap:8px;margin-bottom:15px}
+.fam-tabs button{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;background:#fff;padding:9px 16px;border-radius:10px;font:inherit;font-weight:600;color:#475569;cursor:pointer}
+.fam-tabs button.active{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}
+.fam-tabs b,.buzon-item b{background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px}
+.fam-filtros{margin-bottom:15px}
+.buzon-lista{display:flex;flex-direction:column}
+.buzon-item{display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-top:1px solid #f1f5f9;background:#fff;padding:12px 18px;font:inherit;cursor:pointer}
+.buzon-item:hover{background:#f8fafc}
+.buzon-item span{display:block;color:#64748b;font-size:13px}
+.buzon-item small{color:#94a3b8;white-space:nowrap}
+.buzon-item.nuevo strong{color:#1d4ed8}
+.buzon-vacio{color:#64748b;padding:14px 18px}
+.buzon-hilo{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.buzon-msg{max-width:78%;background:#f1f5f9;border-radius:12px;padding:10px 14px}
+.buzon-msg.mio{align-self:flex-end;background:#dbeafe}
+.buzon-msg p{margin:0;white-space:pre-wrap}
+.buzon-msg small{display:block;margin-top:4px;color:#64748b;font-size:12px}
+.buzon-responder{display:flex;flex-direction:column;gap:8px;padding:0 18px 18px}
+.buzon-responder button{align-self:flex-end}
+@media (max-width:700px){.buzon-msg{max-width:92%}.enc-regla{margin-left:0}}

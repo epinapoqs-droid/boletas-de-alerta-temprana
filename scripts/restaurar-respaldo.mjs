@@ -28,6 +28,8 @@ const ORDEN = [
   'materias', 'plan_estudios', 'bloques_horario', 'asignaciones', 'asignacion_estudiantes',
   'asistencia_sesiones', 'asistencia_lista', 'asistencia_excepciones', 'asistencia_historial',
   'asistencia_avisos', 'asistencia_ato_disparos', 'asistencia_ajustes', 'asistencia_justif_docente',
+  // Encargados y buzón (2026-12-15). La cuenta (auth_user_id) no viaja: se vuelve a vincular al entrar.
+  'encargados', 'encargado_estudiante', 'buzon_ajustes', 'buzon_hilos', 'buzon_mensajes',
 ];
 
 function fallar(msg) { console.error(`\nERROR: ${msg}\n`); process.exit(1); }

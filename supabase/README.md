@@ -160,6 +160,15 @@ Aplicada el 2026-12-15 con el sí del usuario. Detalle de decisiones en `boletas
 
 **Probado** en PGlite: `scripts/probar-asistencia.mjs` (93 casos) y `scripts/probar-restauracion.mjs` (38 casos, ahora 27 tablas idénticas). Huella de Supabase tras aplicar = huella de PGlite (funciones, columnas y políticas). Asesor de seguridad: solo el aviso previo de *Leaked Password Protection*.
 
+## Encargados (padres de familia) y buzón (migración `20261215163227_encargados_y_buzon.sql`)
+
+- **Tablas:** `encargados` (cédula oficial `^[0-9]{9,12}$`, sin guiones ni espacios, con ceros; cuenta de Auth con el correo interno `<cédula>@familia.boletas-ato.invalid`, que se vincula sola al crear el usuario; `correo_avisos` opcional), `encargado_estudiante` (un encargado vigente por estudiante; al cambiarlo, el vínculo viejo se cierra con `hasta`), `buzon_ajustes` (`respuestas_por_mensaje`, 1 por defecto, 0 = solo lectura; lo cambia el admin), `buzon_hilos`, `buzon_mensajes` (no se editan).
+- **Administran encargados:** el admin y los auxiliares (`encargados_del_colegio`, `guardar_encargado`, `quitar_encargado`, `estado_encargado`).
+- **Portal de la familia (solo lectura):** `familia_yo`, `familia_asistencia`, `familia_ausencias`. Solo sesiones confirmadas y lo oficial: sin P roja, sin la justificación del registro propio del docente, sin boletas ATO. Matemática incluye FAE.
+- **Buzón:** `buzon_escribir` (el docente, solo a familias de estudiantes que ve; máx. 30 por hora), `buzon_responder` (la familia, N respuestas por cada mensaje del docente; no inicia), `buzon_mis_hilos`, `buzon_hilo` (marca leídos), `buzon_no_leidos`. RLS: los mensajes los ven solo el docente autor y la familia; ni guía, ni admin, ni auxiliares.
+- **Respaldo y restauración:** las 5 tablas van en `respaldo_completo()` (encargados sin `auth_user_id`) y en el orden de `scripts/restaurar-respaldo.mjs`.
+- **Pruebas:** `scripts/probar-encargados.mjs` (89 casos), además de `probar-asistencia.mjs` (93) y `probar-restauracion.mjs` (43).
+
 ## Para agregar un cambio
 
 1. Crear `migrations/<AAAAMMDDHHMMSS>_<nombre>.sql`.
