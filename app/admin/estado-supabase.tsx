@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 
 // Sección "ESTADO DE SUPABASE" del panel de administración.
@@ -28,10 +28,19 @@ export default function EstadoSupabase() {
 
   useEffect(() => {
     let vivo = true;
-    void fetch('/api/me').then(r => (r.ok ? r.json() : null)).then(d => { if (vivo) { setEsAdmin(!!d?.es_admin); setUltima(leerUltima()); } }).catch(() => {});
+    void fetch('/api/me').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!vivo) return;
+      setEsAdmin(!!d?.es_admin); setUltima(leerUltima());
+      // Atajo de la app instalada («Comprobar Supabase»): /admin#estado-supabase abre esta sección y comprueba una vez.
+      if (d?.es_admin && window.location.hash === '#estado-supabase') {
+        setTimeout(() => { document.getElementById('estado-supabase')?.scrollIntoView({ block: 'start' }); void comprobarRef.current(); }, 50);
+      }
+    }).catch(() => {});
     return () => { vivo = false; };
   }, []);
 
+  const comprobarRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => { comprobarRef.current = comprobar; });
   async function comprobar() {
     if (estado === 'comprobando') return;
     setEstado('comprobando'); setError(''); setRes(null);
@@ -68,7 +77,7 @@ export default function EstadoSupabase() {
 
   if (!esAdmin) return null;
   const clase = estado === 'comprobando' ? 'supa-amarillo' : estado === 'ok' ? 'supa-verde' : estado === 'error' ? 'supa-rojo' : '';
-  return <div className="panel supa-panel">
+  return <div className="panel supa-panel" id="estado-supabase">
     <div className="panel-head"><div><h2>ESTADO DE SUPABASE</h2><p>Comprueba la conexión con consultas de solo lectura sobre tablas existentes.</p></div>
       <button className="btn primary supa-btn" onClick={() => void comprobar()} disabled={estado === 'comprobando'} aria-busy={estado === 'comprobando'}>
         {estado === 'comprobando' ? <Loader2 size={16} className="supa-gira"/> : <Activity size={16}/>} COMPROBAR CONEXIÓN SUPABASE
