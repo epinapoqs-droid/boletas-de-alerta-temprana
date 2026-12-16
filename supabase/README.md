@@ -169,6 +169,16 @@ Aplicada el 2026-12-15 con el sí del usuario. Detalle de decisiones en `boletas
 - **Respaldo y restauración:** las 5 tablas van en `respaldo_completo()` (encargados sin `auth_user_id`) y en el orden de `scripts/restaurar-respaldo.mjs`.
 - **Pruebas:** `scripts/probar-encargados.mjs` (89 casos), además de `probar-asistencia.mjs` (93) y `probar-restauracion.mjs` (43).
 
+## Incidencias con el catálogo del REAC 2026 (migración `20261216173040_incidencias_reac.sql`)
+
+- **Origen:** el módulo de incidencias del Registro Académico MEP (`lib/faltas-mep.ts`, artículos 143 y 152–157). Se copió el catálogo; el Registro no se tocó.
+- **`faltas_reac`:** catálogo global de 36 faltas (5 categorías: Muy Leve 5, Leve 10, Grave 20, Muy Grave 30, Gravísima 50 puntos de rebajo), con ejemplos, acción correctiva y artículo. Solo lectura para usuarios con sesión (como `ato_indicadores`).
+- **`incidencias`:** una fila por falta registrada (estudiante, sección al momento, docente, fecha, falta, categoría, rebajo, detalle). No se borran: `anular_incidencia(id, motivo)` las marca `anulada` (quien la registró o el administrador).
+- **`registrar_incidencia(p)`:** la base toma la categoría y el rebajo del catálogo (no del navegador), revisa que el estudiante sea de las secciones del docente, rechaza fechas futuras y devuelve `sugerir_boleta` (Grave o más) y la boleta abierta del estudiante, si hay. La app ofrece abrir o completar la boleta con la alerta 13; el docente decide.
+- **Quién ve:** docentes de la sección del estudiante y el administrador (`puedo_ver_estudiante`), y la familia con `familia_incidencias(estudiante)`: solo las vigentes y sin el nombre del docente.
+- **Respaldo:** `respaldo_completo()` incluye `incidencias` y `faltas_reac`; `restaurar-respaldo.mjs` restaura `incidencias`.
+- **Pruebas:** `scripts/probar-incidencias.mjs` (30 casos); siguen pasando `probar-encargados.mjs` (89), `probar-asistencia.mjs` (93) y `probar-restauracion.mjs` (43).
+
 ## Para agregar un cambio
 
 1. Crear `migrations/<AAAAMMDDHHMMSS>_<nombre>.sql`.

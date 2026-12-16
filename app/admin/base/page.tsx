@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import type { ChangeEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, Check, Database, FileJson, Search, Upload, X } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function CargarBasePage() {
   }
 
   const b = archivo?.base;
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="admin">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRACIÓN</div><h1>Cargar base escolar</h1><p>Sube el JSON que exporta el Registro Académico (machote 1.0.0). Primero se revisa sin guardar nada; después decides si se carga.</p></div>
       <div className="heading-actions"><Link className="btn secondary" href="/admin"><ArrowLeft size={16}/> Volver</Link></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
@@ -72,7 +73,7 @@ export default function CargarBasePage() {
       <button className="btn primary small-btn" disabled={ocupado} onClick={cargar}><Upload size={15}/> {ocupado ? 'Cargando…' : 'Cargar base'}</button></div></div>}
 
     {final && <div className="panel" style={{ marginTop: 15 }}><div className="panel-head"><div><h2><Check size={16}/> Base cargada</h2><p>Ya está en Supabase. Los docentes la ven al recargar la app.</p></div><Link className="btn secondary small-btn" href="/admin"><Database size={15}/> Ir a docentes</Link></div><Resumen r={final}/></div>}
-  </div></main>;
+  </AppShell>;
 }
 
 function Resumen({ r }: { r: ResumenCarga }) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import type { ChangeEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, Check, FileJson, Search, Upload, X } from 'lucide-react';
@@ -39,7 +40,7 @@ export default function CatalogoPage() {
   }
 
   const c = archivo?.cat;
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="admin">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRACIÓN</div><h1>Catálogo de materias</h1><p>Materias, lecciones por semana de cada nivel y bloques horarios del colegio. Con esto cada docente elige sus materias y pasa lista.</p></div>
       <div className="heading-actions"><Link className="btn secondary" href="/admin"><ArrowLeft size={16}/> Volver</Link></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
@@ -57,5 +58,5 @@ export default function CatalogoPage() {
       <p>{res.materias} materias · {res.plan} filas del plan · {res.bloques} bloques{res.aplicado ? '.' : '. Si está bien, pulsa «Cargar».'}</p></div></div>
       {res.niveles_sin_coincidencia.length > 0 && <div className="asis-nota"><AlertTriangle size={15}/> Niveles del archivo que no existen en la base del colegio (se omiten): {res.niveles_sin_coincidencia.join(', ')}. Carga primero la base escolar.</div>}
       {res.materias_desconocidas.length > 0 && <div className="asis-nota"><AlertTriangle size={15}/> Códigos del plan que no están en la lista de materias: {res.materias_desconocidas.join(', ')}.</div>}</div>}
-  </div></main>;
+  </AppShell>;
 }

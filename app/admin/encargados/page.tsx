@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, KeyRound, Lock, Mail, Pencil, Search, Unlock, UserMinus, UserPlus, X } from 'lucide-react';
@@ -107,7 +108,7 @@ export default function EncargadosPage() {
   }
   const todosVista = vista.filter(f => f.encargado_id).map(f => f.estudiante_id);
 
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="encargados">
     <div className="page-heading"><div><div className="eyebrow">FAMILIAS</div><h1>Encargados</h1><p>Un encargado por estudiante. Entra con su cédula y ve solo la asistencia oficial de sus hijos y los mensajes de sus docentes. Si dos padres lo atienden, comparten la misma cuenta.</p></div>
       <div className="heading-actions"><Link className="btn secondary" href={me?.es_admin ? '/admin' : '/'}><ArrowLeft size={16}/> Volver</Link></div></div>
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
@@ -157,5 +158,5 @@ export default function EncargadosPage() {
         <label className="wide-field">Correo para avisos (opcional)<input type="email" maxLength={200} value={form.correo_avisos} onChange={e => setForm({ ...form, correo_avisos: e.target.value })}/></label>
       </div></div>
       <div className="modal-footer"><button type="button" className="btn secondary" onClick={() => setEditar(null)}>Cancelar</button><button className="btn primary" type="submit" disabled={ocupado}>{ocupado ? 'Guardando…' : <><Check size={16}/> Guardar</>}</button></div></form></div>}
-  </div></main>;
+  </AppShell>;
 }

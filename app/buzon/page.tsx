@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, Check, Mail, Plus, Send, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -71,10 +72,9 @@ export default function BuzonPage() {
     setAviso('Mensaje enviado.'); setAsunto(''); setEst(''); setEnc(undefined); await abrir(data as string);
   }
 
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="buzon">
     <div className="page-heading"><div><div className="eyebrow">COMUNICACIÓN CON LA FAMILIA</div><h1>Buzón</h1><p>Escribe al encargado de un estudiante de tus secciones. Solo tú y la familia ven la conversación; la familia responde una vez por cada mensaje tuyo.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link>
-        {!nuevo && <button className="btn primary" onClick={() => { setNuevo(true); setAbierto(null); setCuerpo(''); }}><Plus size={16}/> Nuevo mensaje</button>}</div></div>
+      <div className="heading-actions">{!nuevo && <button className="btn primary" onClick={() => { setNuevo(true); setAbierto(null); setCuerpo(''); }}><Plus size={16}/> Nuevo mensaje</button>}</div></div>
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
 
@@ -102,5 +102,5 @@ export default function BuzonPage() {
       <div className="buzon-lista">{(hilos ?? []).map(h => <button key={h.id} className={`buzon-item ${h.no_leidos ? 'nuevo' : ''}`} onClick={() => void abrir(h.id)}>
         <div><strong>{h.asunto}</strong><span>{h.con} · {h.estudiante}</span></div><small>{hora(h.ultimo_mensaje_en)}{h.no_leidos > 0 && <b>{h.no_leidos}</b>}</small></button>)}
         {hilos && !hilos.length && <p className="buzon-vacio">Todavía no has escrito a ninguna familia. Usa «Nuevo mensaje».</p>}</div></div>}
-  </div></main>;
+  </AppShell>;
 }

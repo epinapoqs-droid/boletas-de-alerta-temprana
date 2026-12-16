@@ -30,6 +30,8 @@ const ORDEN = [
   'asistencia_avisos', 'asistencia_ato_disparos', 'asistencia_ajustes', 'asistencia_justif_docente',
   // Encargados y buzón (2026-12-15). La cuenta (auth_user_id) no viaja: se vuelve a vincular al entrar.
   'encargados', 'encargado_estudiante', 'buzon_ajustes', 'buzon_hilos', 'buzon_mensajes',
+  // Incidencias (2026-12-16). El catálogo faltas_reac viene en la migración, como ato_indicadores.
+  'incidencias',
 ];
 
 function fallar(msg) { console.error(`\nERROR: ${msg}\n`); process.exit(1); }

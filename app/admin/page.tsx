@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { BookOpen, AlertTriangle, ArrowDownToLine, ArrowLeft, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
+import { BookOpen, AlertTriangle, ArrowDownToLine, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
 import EstadoSupabase from './estado-supabase';
 
 type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; es_auxiliar: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
@@ -93,9 +94,9 @@ export default function AdminPage() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   }
 
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="admin">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRACIÓN</div><h1>Cuentas de docentes</h1><p>Crea el usuario de cada docente (su correo institucional) y su contraseña, cámbiala o bloquea la entrada.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link><Link className="btn secondary" href="/admin/base"><Database size={16}/> Cargar base escolar</Link><Link className="btn secondary" href="/admin/encargados"><Users size={16}/> Encargados</Link><Link className="btn secondary" href="/admin/catalogo"><BookOpen size={16}/> Catálogo de materias</Link><Link className="btn secondary" href="/respaldo"><FileClock size={16}/> Bitácora y respaldo</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
+      <div className="heading-actions"><Link className="btn secondary" href="/admin/base"><Database size={16}/> Cargar base escolar</Link><Link className="btn secondary" href="/admin/encargados"><Users size={16}/> Encargados</Link><Link className="btn secondary" href="/admin/catalogo"><BookOpen size={16}/> Catálogo de materias</Link><Link className="btn secondary" href="/respaldo"><FileClock size={16}/> Bitácora y respaldo</Link><button className="btn secondary" onClick={() => setNuevo(true)}><UserPlus size={16}/> Agregar docente</button><button className="btn primary" disabled={ocupado || !sinCuenta} onClick={() => crearConPatron(docentes.filter(d => !d.tiene_cuenta).map(d => d.id))}><Plus size={16}/> Crear las {sinCuenta} cuentas que faltan</button></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     <div className="privacy-note"><span className="privacy-dot"/><span><strong>Contraseña:</strong> nombre + inicial del primer apellido + 3 números al azar (Carlos Elizondo → carlose482, distinta para cada docente). Pide a cada docente que la cambie en “Mi contraseña”. Las contraseñas se muestran una sola vez y no se guardan en ningún lado. <strong>Crea estudiantes:</strong> marca la casilla de quien puede agregar estudiantes nuevos; mover estudiantes de sección lo puede hacer cualquier docente. <strong>Historial ATO:</strong> quien tenga la casilla ve, al crear una boleta, cuántas boletas ATO tiene ya el estudiante; los demás no ven nada. <strong>Respaldo:</strong> quien la tenga puede descargar la bitácora mensual y el respaldo completo del colegio.</span></div>
@@ -126,5 +127,5 @@ export default function AdminPage() {
     {nuevo && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setNuevo(false); }}><form className="modal student-modal" onSubmit={agregar}><div className="modal-head"><div><div className="eyebrow">NUEVO DOCENTE</div><h2>Agregar docente</h2><p>Para alguien que no venía en la base escolar. Se le crea la cuenta con el patrón.</p></div><button type="button" className="icon-button" onClick={() => setNuevo(false)}><X size={19}/></button></div>
       <div className="modal-body"><div className="student-form-grid"><label>Nombre<input required maxLength={80} value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })}/></label><label>Primer apellido<input required maxLength={80} value={form.apellido1} onChange={e => setForm({ ...form, apellido1: e.target.value })}/></label><label>Segundo apellido<input maxLength={80} value={form.apellido2} onChange={e => setForm({ ...form, apellido2: e.target.value })}/></label><label>Correo institucional<input type="email" required value={form.correo} onChange={e => setForm({ ...form, correo: e.target.value })}/></label></div></div>
       <div className="modal-footer"><button type="button" className="btn secondary" onClick={() => setNuevo(false)}>Cancelar</button><button className="btn primary" type="submit" disabled={ocupado}><UserPlus size={16}/> Agregar y crear cuenta</button></div></form></div>}
-  </div></main>;
+  </AppShell>;
 }

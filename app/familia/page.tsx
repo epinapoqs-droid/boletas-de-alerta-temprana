@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, CalendarCheck, Check, KeyRound, LogOut, Mail, Send, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarCheck, Check, Gavel, KeyRound, LogOut, Mail, Send, Users, X } from 'lucide-react';
+import { COLOR_CATEGORIA, type Categoria } from '@/lib/faltas-reac';
 import { createClient } from '@/lib/supabase/client';
 
 type Yo = { nombre: string; colegio: string; periodo_actual: number; respuestas_por_mensaje: number; estudiantes: { id: string; nombre: string; seccion: string }[] };
 type Materia = { materia: string; lecciones: number; presentes: number; tardias: number; ausencias_injustificadas: number; justificadas: number; escapadas: number; ausentismo: string | null };
 type Fecha = { fecha: string; materia: string; lecciones: number; tardias: number; ausencias_injustificadas: number; justificadas: number; escapadas: number };
+type Incidencia = { fecha: string; categoria: Categoria; falta: string; articulo: number; rebajo_conducta: number; accion_correctiva: string; detalle: string };
 type Hilo = { id: string; asunto: string; estudiante: string; con: string; ultimo_mensaje_en: string; no_leidos: number; puede_responder: boolean };
 type Detalle = { id: string; asunto: string; estudiante: string; docente: string | null; mensajes: { id: string; autor_tipo: 'docente' | 'encargado'; cuerpo: string; creado_en: string }[] };
 
@@ -17,7 +19,8 @@ const dia = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString('es-CR',
 // Portal del encargado de familia: solo lectura de la asistencia oficial y buzón con sus docentes.
 export default function FamiliaPage() {
   const [yo, setYo] = useState<Yo | null>(null); const [sinAcceso, setSinAcceso] = useState('');
-  const [tab, setTab] = useState<'asistencia' | 'mensajes'>('asistencia');
+  const [tab, setTab] = useState<'asistencia' | 'conducta' | 'mensajes'>('asistencia');
+  const [incs, setIncs] = useState<Incidencia[] | null>(null);
   const [est, setEst] = useState(''); const [periodo, setPeriodo] = useState<number | null>(null);
   const [materias, setMaterias] = useState<Materia[] | null>(null); const [fechas, setFechas] = useState<Fecha[]>([]);
   const [hilos, setHilos] = useState<Hilo[] | null>(null); const [abierto, setAbierto] = useState<Detalle | null>(null);
@@ -37,8 +40,9 @@ export default function FamiliaPage() {
     if (!est) return; let vivo = true;
     void (async () => {
       const sb = createClient(); const p = periodo === 0 ? null : periodo;
-      const [a, f] = await Promise.all([sb.rpc('familia_asistencia', { p_estudiante: est, p_periodo: p }), sb.rpc('familia_ausencias', { p_estudiante: est, p_periodo: p })]);
+      const [a, f, inc] = await Promise.all([sb.rpc('familia_asistencia', { p_estudiante: est, p_periodo: p }), sb.rpc('familia_ausencias', { p_estudiante: est, p_periodo: p }), sb.rpc('familia_incidencias', { p_estudiante: est })]);
       if (!vivo) return;
+      setIncs(inc.error ? [] : (inc.data as Incidencia[]) ?? []);
       if (a.error) { setError(a.error.message); setMaterias([]); return; }
       setMaterias(a.data as Materia[]); setFechas((f.data as Fecha[]) ?? []);
     })();
@@ -72,12 +76,13 @@ export default function FamiliaPage() {
   const hiloActual = hilos?.find(h => h.id === abierto?.id);
 
   return <main className="admin-shell familia"><div className="content-wrap">
-    <div className="page-heading"><div><div className="eyebrow">{yo.colegio.toUpperCase()} · FAMILIA</div><h1>Hola, {yo.nombre.split(' ')[0]}</h1><p>Asistencia confirmada por los docentes y mensajes del colegio. Si ves algo que no coincide, comunícate con el docente o con la oficina.</p></div>
+    <div className="page-heading"><div><div className="eyebrow">{yo.colegio.toUpperCase()} · FAMILIA</div><h1>Hola, {yo.nombre.split(' ')[0]}</h1><p>Asistencia confirmada por los docentes, conducta y mensajes del colegio. Si ves algo que no coincide, comunícate con el docente o con la oficina.</p></div>
       <div className="heading-actions"><Link className="btn secondary small-btn" href="/cuenta"><KeyRound size={15}/> Mi contraseña</Link>{salir}</div></div>
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
 
     <div className="fam-tabs"><button className={tab === 'asistencia' ? 'active' : ''} onClick={() => setTab('asistencia')}><CalendarCheck size={16}/> Asistencia</button>
+      <button className={tab === 'conducta' ? 'active' : ''} onClick={() => setTab('conducta')}><Gavel size={16}/> Conducta{(incs?.length ?? 0) > 0 && <b>{incs?.length}</b>}</button>
       <button className={tab === 'mensajes' ? 'active' : ''} onClick={() => setTab('mensajes')}><Mail size={16}/> Mensajes{noLeidos > 0 && <b>{noLeidos}</b>}</button></div>
 
     {tab === 'asistencia' && <>
@@ -95,6 +100,18 @@ export default function FamiliaPage() {
         <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>MATERIA</th><th>LECCIONES</th><th>DETALLE</th></tr></thead><tbody>
           {fechas.map((f, i) => <tr key={i}><td>{dia(f.fecha)}</td><td>{f.materia}</td><td>{f.lecciones}</td><td>{[f.ausencias_injustificadas && `${f.ausencias_injustificadas} ausencia(s)`, f.justificadas && `${f.justificadas} justificada(s)`, f.tardias && `${f.tardias} tardía(s)`, f.escapadas && `${f.escapadas} escapada(s)`].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></div></div>}
     </>}
+
+    {tab === 'conducta' && <div className="panel">
+      <div className="panel-head"><div><h2>Incidencias de conducta</h2><p>Faltas registradas por el colegio según el Reglamento de Evaluación de los Aprendizajes (REAC 2026), con su rebajo de conducta.</p></div>
+        {yo.estudiantes.length > 1 && <label className="filter-select"><Users size={15}/><select value={est} onChange={e => setEst(e.target.value)}>{yo.estudiantes.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>}</div>
+      {incs === null ? <p className="buzon-vacio">Cargando…</p> : incs.length === 0 ? <p className="buzon-vacio">No hay incidencias registradas. ¡Muy bien!</p> :
+        <div className="fam-incs">{incs.map((i, n) => { const k = COLOR_CATEGORIA[i.categoria];
+          return <div key={n} className="fam-inc" style={{ borderLeftColor: k.dot }}>
+            <div className="fam-inc-head"><strong>{dia(i.fecha)}</strong><span className="cat-pill" style={{ background: k.bg, color: k.text, borderColor: k.border }}><i style={{ background: k.dot }}/>{i.categoria}</span><span className="rebajo">−{i.rebajo_conducta} puntos</span></div>
+            <p>{i.falta} <small>(art. {i.articulo})</small></p>{i.detalle && <p className="fam-inc-detalle">{i.detalle}</p>}
+            <small>{i.accion_correctiva}</small></div>; })}
+          <p className="fam-inc-total">Rebajo total: <strong>{incs.reduce((t, i) => t + i.rebajo_conducta, 0)} puntos</strong>. Si tiene dudas, escríbale al docente o comuníquese con la oficina.</p></div>}
+    </div>}
 
     {tab === 'mensajes' && !abierto && <div className="panel"><div className="panel-head"><div><h2>Mensajes de los docentes</h2><p>{yo.respuestas_por_mensaje === 0 ? 'Puedes leer los mensajes; por ahora no se pueden responder desde aquí.' : `Puedes responder ${yo.respuestas_por_mensaje === 1 ? 'una vez' : `${yo.respuestas_por_mensaje} veces`} a cada mensaje del docente.`}</p></div></div>
       <div className="buzon-lista">{(hilos ?? []).map(h => <button key={h.id} className={`buzon-item ${h.no_leidos ? 'nuevo' : ''}`} onClick={() => void abrir(h.id)}>

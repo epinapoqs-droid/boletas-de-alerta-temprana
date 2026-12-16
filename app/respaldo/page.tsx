@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { AlertTriangle, ArrowDownToLine, ArrowLeft, Check, DatabaseBackup, FileClock, FolderOpen, FolderSync, X } from 'lucide-react';
+import AppShell from '@/app/components/app-shell';
+import { AlertTriangle, ArrowDownToLine, Check, DatabaseBackup, FileClock, FolderOpen, FolderSync, X } from 'lucide-react';
 
 type Bitacora = { id: string; mes: string; origen: 'automatico' | 'manual'; generado_en: string; total: number; sha256: string; generado_por: string; archivo: string };
 type Descarga = { id: string; descargado_en: string; bytes: number; sha256: string; origen: 'web' | 'github'; por: string };
@@ -118,9 +118,9 @@ export default function RespaldoPage() {
     void trabajo('generar', async () => { await api('/api/respaldo/bitacoras', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mes }) }); return `Bitácora de ${nombreMes(mes)} guardada.`; });
   }
 
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="respaldo">
     <div className="page-heading"><div><div className="eyebrow">RESPALDO</div><h1>Bitácora mensual y respaldo</h1><p>Guarda en tu propia carpeta una copia de todo lo que hay en la base de datos, cuando quieras.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link></div></div>
+      <div className="heading-actions"></div></div>
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
 
@@ -152,5 +152,5 @@ export default function RespaldoPage() {
       <div className="table-wrap"><table><thead><tr><th>FECHA</th><th>ORIGEN</th><th>POR</th><th>TAMAÑO</th><th>SHA-256</th></tr></thead><tbody>
         {datos.descargas.map(d => <tr key={d.id}><td>{fecha(d.descargado_en)}</td><td>{d.origen === 'github' ? <span className="status-pill status-green">GitHub semanal</span> : <span className="status-pill status-blue">Web (JSON)</span>}</td><td>{d.origen === 'github' ? 'automático' : d.por || '—'}</td><td>{tamano(d.bytes)}</td><td><code title={d.sha256}>{d.sha256.slice(0, 12)}…</code></td></tr>)}
       </tbody></table>{!cargando && !datos.descargas.length && <div className="empty-state"><strong>Todavía no hay ningún respaldo completo</strong></div>}</div></div>
-  </div></main>;
+  </AppShell>;
 }

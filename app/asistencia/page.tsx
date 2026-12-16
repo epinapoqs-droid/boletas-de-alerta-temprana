@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import AppShell from '@/app/components/app-shell';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, Bell, BookOpen, Check, ClipboardCheck, History, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, BookOpen, Check, ClipboardCheck, History, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
   ESTADO_INFO, bloqueActual, fechaLarga, hhmm, hoyCR, leccionesSugeridas, letra, nombrePeriodo, resumenLecciones, siguiente,
@@ -137,17 +138,16 @@ export default function AsistenciaPage() {
     const s = base.secciones[0]; setAgregar({ seccion: s.id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: s.id }) });
   });
 
-  return <main className="admin-shell"><div className="content-wrap">
+  return <AppShell active="asistencia">
     <div className="page-heading"><div><div className="eyebrow">ASISTENCIA</div><h1>Registro de asistencia</h1><p>Todos empiezan presentes: marca solo tardías, ausencias y escapadas. Al confirmar, si un estudiante suma 3 ausencias seguidas en la materia, se activa su boleta ATO.</p></div>
-      <div className="heading-actions"><Link className="btn secondary" href="/"><ArrowLeft size={16}/> Volver</Link>
-        <button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div></div>
+      <div className="heading-actions"><button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div></div>
 
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
 
     {noLeidos.length > 0 && <div className="asis-avisos"><div className="asis-avisos-head"><Bell size={17}/><strong>{noLeidos.length} aviso(s) de boletas ATO por ausencias</strong>
       <button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void trabajo('leer', async () => { await rpc('marcar_avisos_leidos', { p_ids: null }); await refrescar(); })}><Check size={14}/> Marcar como leídos</button>
-      <Link className="btn secondary small-btn" href="/"><ShieldAlert size={14}/> Ver boletas</Link></div>
+      <Link className="btn secondary small-btn" href="/?v=boletas"><ShieldAlert size={14}/> Ver boletas</Link></div>
       <ul>{noLeidos.slice(0, 8).map(a => <li key={a.id}><span className={`status-pill ${a.tipo === 'ato_creada' ? 'status-red' : 'status-amber'}`}>{a.tipo === 'ato_creada' ? 'Boleta activada' : 'Alerta agregada'}</span> {a.texto}</li>)}</ul></div>}
 
     {sinMaterias && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes materias</strong>
@@ -298,5 +298,5 @@ export default function AsistenciaPage() {
           const n = await rpc<number>('definir_grupo', { p_asignacion: asig.id, p_estudiantes: grupo.estudiantes.filter(e => e.marcado).map(e => e.id) });
           setGrupo(null); await refrescar(); return n ? `Grupo guardado: ${n} estudiante(s). Las sesiones nuevas usan solo ese grupo.` : 'Sin grupo: pasas lista a toda la sección.';
         })}><UserPlus size={16}/> Guardar grupo</button></div></div></div>}
-  </div></main>;
+  </AppShell>;
 }
