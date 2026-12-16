@@ -144,3 +144,4 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
   .tabla-inc td:nth-child(6){font-size:13px;color:#5d6873}.tabla-inc td:last-child{position:absolute;top:8px;right:8px;width:auto}
   .col-falta{min-width:0;max-width:none}
 }
+.toolbar{flex-wrap:wrap}

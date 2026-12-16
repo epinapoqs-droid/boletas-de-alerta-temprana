@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import AppShell from '@/app/components/app-shell';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { BookOpen, AlertTriangle, ArrowDownToLine, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X } from 'lucide-react';
+import { BookOpen, AlertTriangle, ArrowDownToLine, Check, Database, FileClock, KeyRound, Lock, Plus, Search, Unlock, UserPlus, Users, X, ListChecks } from 'lucide-react';
 import EstadoSupabase from './estado-supabase';
 
 type Docente = { id: string; id_externo: string; nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial_ato: boolean; puede_respaldar: boolean; es_auxiliar: boolean; secciones: string; tiene_cuenta: boolean; ultimo_ingreso: string | null; bloqueado: boolean; es_yo: boolean };
@@ -41,6 +41,10 @@ export default function AdminPage() {
 
   const lista = useMemo(() => docentes.filter(d => !busca || `${d.nombre} ${d.correo} ${d.secciones} ${d.id_externo}`.toLowerCase().includes(busca.toLowerCase())), [docentes, busca]);
   const sinCuenta = docentes.filter(d => !d.tiene_cuenta).length;
+  // «Marcar todos» actúa sobre la lista que se ve (respeta la búsqueda).
+  const todosMarcados = lista.length > 0 && lista.every(d => elegidos.includes(d.id));
+  const marcarTodos = () => setElegidos(cur => todosMarcados ? cur.filter(id => !lista.some(d => d.id === id)) : [...new Set([...cur, ...lista.map(d => d.id)])]);
+  const marcarSinCuenta = () => setElegidos(docentes.filter(d => !d.tiene_cuenta).map(d => d.id));
   const alternar = (id: string) => setElegidos(cur => cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
 
   async function ejecutar<T>(f: () => Promise<T>, ok?: (r: T) => void) {
@@ -106,9 +110,11 @@ export default function AdminPage() {
       <div className="table-wrap"><table><thead><tr><th>DOCENTE</th><th>USUARIO</th><th>CONTRASEÑA</th><th>RESULTADO</th></tr></thead><tbody>{credenciales.map(c => <tr key={c.correo}><td>{c.nombre}</td><td>{c.correo}</td><td><code>{c.password ?? '—'}</code></td><td>{c.accion}</td></tr>)}</tbody></table></div></div>}
 
     <div className="panel directory-panel"><div className="toolbar"><div className="search-field"><Search size={17}/><input placeholder="Buscar docente, correo o sección…" value={busca} onChange={e => setBusca(e.target.value)}/></div>
-      <button className="btn secondary small-btn" disabled={ocupado || !elegidos.length} onClick={() => crearConPatron(elegidos)}><KeyRound size={15}/> Crear o restablecer ({elegidos.length})</button>
+      <button className="btn secondary small-btn" disabled={ocupado || !lista.length} onClick={marcarTodos}><ListChecks size={15}/> {todosMarcados ? 'Quitar todos' : `Marcar todos (${lista.length})`}</button>
+      {sinCuenta > 0 && <button className="btn secondary small-btn" disabled={ocupado} onClick={marcarSinCuenta}>Solo los sin cuenta ({sinCuenta})</button>}
+      <button className="btn primary small-btn" disabled={ocupado || !elegidos.length} onClick={() => crearConPatron(elegidos)}><KeyRound size={15}/> Crear o restablecer ({elegidos.length})</button>
       <span className="result-count">{docentes.length} docentes · {sinCuenta} sin cuenta</span></div>
-      <div className="table-wrap"><table><thead><tr><th/><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th title="Puede agregar estudiantes nuevos">CREA ESTUDIANTES</th><th title="Ve cuántas boletas ATO tiene ya el estudiante al crear una">HISTORIAL ATO</th><th title="Descarga la bitácora mensual y el respaldo completo">RESPALDO</th><th title="Lleva la asistencia del colegio: ve toda, justifica, cambia el período y crea cuentas de encargados">AUXILIAR</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
+      <div className="table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Marcar o quitar a todos los docentes de la lista" title="Marcar todos" checked={todosMarcados} disabled={!lista.length} onChange={marcarTodos}/></th><th>DOCENTE</th><th>USUARIO (CORREO)</th><th>SECCIÓN GUÍA</th><th>CUENTA</th><th title="Puede agregar estudiantes nuevos">CREA ESTUDIANTES</th><th title="Ve cuántas boletas ATO tiene ya el estudiante al crear una">HISTORIAL ATO</th><th title="Descarga la bitácora mensual y el respaldo completo">RESPALDO</th><th title="Lleva la asistencia del colegio: ve toda, justifica, cambia el período y crea cuentas de encargados">AUXILIAR</th><th>ÚLTIMO INGRESO</th><th/></tr></thead><tbody>
         {lista.map(d => <tr key={d.id}><td><input type="checkbox" aria-label={`Elegir a ${d.nombre}`} checked={elegidos.includes(d.id)} onChange={() => alternar(d.id)}/></td>
           <td><strong>{d.nombre}</strong>{d.es_admin && <span className="chip-admin">admin</span>}<br/><small>{d.id_externo}</small></td><td>{d.correo}</td><td>{d.secciones || '—'}</td>
           <td>{d.bloqueado ? <span className="status-pill status-red">Bloqueada</span> : d.tiene_cuenta ? <span className="status-pill status-green">Activa</span> : <span className="status-pill status-gray">Sin cuenta</span>}</td>
