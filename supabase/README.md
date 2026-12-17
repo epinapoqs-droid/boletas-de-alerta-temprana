@@ -185,3 +185,14 @@ Aplicada el 2026-12-15 con el sí del usuario. Detalle de decisiones en `boletas
 2. Aplicarlo (`apply_migration` o `supabase db push`).
 3. Si Supabase registró otra versión, renombrar el archivo con esa versión.
 4. Revisar los asesores de seguridad y rendimiento.
+
+## Permisos de lectura por conjunto (migración `20261217165036_rls_por_conjunto.sql`)
+
+Encontrado con las pruebas de carga del 17/12/2026: las políticas de lectura llamaban a `private.puedo_ver_seccion(fila.seccion_id)` fila por fila, y con ~470 personas a la vez el plan gratis colapsaba.
+
+- `private.mis_secciones()`: secciones que ve el usuario actual (admin = todas las de su colegio; docente = guía o asignado). Se calcula una vez por consulta.
+- `private.colegios_que_administro()`: colegios donde el usuario es admin activo.
+- Políticas de lectura de `secciones`, `matriculas`, `boletas`, `estudiantes` y la política `alertas por boleta` usan `in (select …)`. Las de crear/actualizar y las funciones `puedo_ver_*` no cambian.
+- Resultado: lista de boletas de un docente 107 → 3 ms, del admin 556 → 8 ms; matrículas y conteos 10–25 veces más rápidos.
+- Mismo alcance comprobado con huellas md5 de lo que ve cada docente en las 5 tablas: 0 diferencias (25 docentes de prueba y 81 docentes reales, dentro de transacciones deshechas).
+- Pendiente: el mismo patrón en `incidencias`, `plan_acciones`, `contactos_familia` y `docente_seccion`.
