@@ -13,17 +13,20 @@ import { createClient } from '@/lib/supabase/client';
 //   <cédula>@familia.boletas-ato.invalid, que nunca recibe correo.
 // La cédula se acepta con guiones o espacios (se quitan) y con o sin el cero inicial de las
 // cédulas nacionales (se prueba de las dos formas).
+// Los campos NO son controlados por React: lo que se escribe antes de que cargue el JavaScript
+// (celular lento o mal wifi) no se borra al activarse la página. Se leen con FormData al enviar.
+// method="post": si alguien envía antes de que cargue el JavaScript, la contraseña nunca va en la dirección.
 export default function LoginForm({ enlaceInvalido }: { enlaceInvalido: boolean }) {
   const router = useRouter();
-  const [usuario, setUsuario] = useState('');
-  const [password, setPassword] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState(enlaceInvalido ? 'El enlace venció o ya se usó. Entra con tu correo o cédula y tu contraseña.' : '');
 
-  async function entrar(event: FormEvent) {
+  async function entrar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    const texto = usuario.trim();
+    const datos = new FormData(event.currentTarget);
+    const texto = String(datos.get('usuario') ?? '').trim();
+    const password = String(datos.get('password') ?? '');
     const esCorreo = texto.includes('@');
     const cedula = texto.replace(/[\s-]/g, '');
     if (!esCorreo && !/^[0-9]{8,12}$/.test(cedula)) { setError('Escribe tu correo, o tu cédula solo con números.'); return; }
@@ -53,11 +56,11 @@ export default function LoginForm({ enlaceInvalido }: { enlaceInvalido: boolean 
   return <main className="login-shell">
     <div className="panel login-card">
       <div className="brand login-brand"><div className="brand-mark"><ShieldAlert size={22} /></div><div><strong>SAAT</strong><span>Sistema de Asistencia y Alertas Tempranas</span></div></div>
-      <form onSubmit={entrar}>
+      <form method="post" onSubmit={entrar}>
         <h1>Entrar</h1>
         <p>Docentes: su correo institucional. Familias: su número de cédula. Use la contraseña que le entregó el colegio.</p>
-        <label>Correo o cédula<input required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} value={usuario} onChange={e => setUsuario(e.target.value)} placeholder="nombre.apellido@mep.go.cr o 012340567" /></label>
-        <label className="login-gap">Contraseña<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label>Correo o cédula<input required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} name="usuario" placeholder="nombre.apellido@mep.go.cr o 012340567" /></label>
+        <label className="login-gap">Contraseña<input type="password" required autoComplete="current-password" name="password" /></label>
         <button className="btn primary full-btn" type="submit" disabled={ocupado}><LogIn size={16} /> {ocupado ? 'Entrando…' : 'Entrar'}</button>
       </form>
       {error && <div className="login-error"><AlertTriangle size={15} /> {error}</div>}
