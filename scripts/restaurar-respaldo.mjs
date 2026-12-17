@@ -29,7 +29,13 @@ const ORDEN = [
   'asistencia_sesiones', 'asistencia_lista', 'asistencia_excepciones', 'asistencia_historial',
   'asistencia_avisos', 'asistencia_ato_disparos', 'asistencia_ajustes', 'asistencia_justif_docente',
   // Encargados y buzón (2026-12-15). La cuenta (auth_user_id) no viaja: se vuelve a vincular al entrar.
-  'encargados', 'encargado_estudiante', 'buzon_ajustes', 'buzon_hilos', 'buzon_mensajes',
+  'encargados', 'encargado_estudiante', 'buzon_ajustes',
+  // Mensajes predeterminados del colegio (2026-12-17): antes de los mensajes que los usan.
+  // El catálogo general viene en la migración con ids fijos.
+  'buzon_plantillas', 'buzon_plantilla_versiones',
+  'buzon_hilos', 'buzon_mensajes',
+  // Difusiones a secciones (2026-12-17).
+  'buzon_difusiones', 'buzon_difusion_secciones', 'buzon_difusion_destinos',
   // Incidencias (2026-12-16). El catálogo faltas_reac viene en la migración, como ato_indicadores.
   'incidencias',
 ];
