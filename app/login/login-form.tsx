@@ -52,7 +52,7 @@ export default function LoginForm({ enlaceInvalido }: { enlaceInvalido: boolean 
 
   return <main className="login-shell">
     <div className="panel login-card">
-      <div className="brand login-brand"><div className="brand-mark"><ShieldAlert size={22} /></div><div><strong>Boletas</strong><span>de alerta temprana</span></div></div>
+      <div className="brand login-brand"><div className="brand-mark"><ShieldAlert size={22} /></div><div><strong>SAAT</strong><span>Sistema de Asistencia y Alertas Tempranas</span></div></div>
       <form onSubmit={entrar}>
         <h1>Entrar</h1>
         <p>Docentes: su correo institucional. Familias: su número de cédula. Use la contraseña que le entregó el colegio.</p>

@@ -73,7 +73,7 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
     <aside className={`sidebar ${menuAbierto ? 'abierta' : ''}`} aria-label="Menú principal">
       <div className="brand">
         <div className="brand-mark"><ShieldAlert size={22} /></div>
-        <div><strong>Boletas</strong><span>de alerta temprana</span></div>
+        <div><strong>SAAT</strong><span>Sistema de Asistencia y Alertas Tempranas</span></div>
         <button className="shell-cerrar" onClick={cerrar} aria-label="Cerrar el menú"><X size={20} /></button>
       </div>
       <div className="school-chip"><span className="status-dot" /> {me?.colegio || 'Conectando…'} {me?.es_admin && <span className="chip-note">Admin</span>}</div>

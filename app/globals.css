@@ -166,3 +166,5 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
 .atajos-texto{flex:1;display:flex;flex-direction:column}.atajos-texto b{font-size:14px;font-weight:600;color:#2b3742}.atajos-texto small{font-size:12px;color:#5d6873;overflow-wrap:anywhere}
 .atajos-ext{color:#8a959e;flex:none}.atajos-vacio{padding:12px;color:#5d6873;font-size:14px}
 @media(max-width:760px){.atajos{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}.atajos-boton{height:44px;padding:0 14px}.atajos-panel{max-height:calc(100dvh - 190px)}}
+/* Nombre SAAT: el subtítulo largo cabe en dos líneas */
+.brand span{line-height:1.25}

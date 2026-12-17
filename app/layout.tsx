@@ -2,12 +2,12 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Boletas de Alerta Temprana',
-  description: 'Registro y seguimiento de boletas de alerta temprana oportuna.',
+  title: 'SAAT — Sistema de Asistencia y Alertas Tempranas',
+  description: 'Asistencia, alertas tempranas (boletas ATO), conducta y comunicación con las familias.',
   manifest: '/manifest.webmanifest',
-  applicationName: 'Boletas de Alerta Temprana',
+  applicationName: 'SAAT',
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }] },
-  appleWebApp: { capable: true, title: 'Boletas ATO', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'SAAT', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
 };
 

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Boletas de Alerta Temprana",
-  "short_name": "Boletas ATO",
-  "description": "Registro y seguimiento de boletas de alerta temprana oportuna.",
+  "name": "SAAT — Sistema de Asistencia y Alertas Tempranas",
+  "short_name": "SAAT",
+  "description": "Asistencia, alertas tempranas (boletas ATO), conducta y comunicación con las familias.",
   "lang": "es-CR",
   "start_url": "/",
   "scope": "/",
