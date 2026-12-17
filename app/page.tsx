@@ -41,9 +41,9 @@ type Cargado = { ok: true; me: Me; sections: Section[]; students: Student[]; bol
 // Pide todo lo que muestra la pantalla. No toca el estado de React: eso lo hace aplicar().
 async function cargarDatos(): Promise<Cargado> {
   try {
-    const me = await api<Me>('/api/me');
-    const [sections, students, boletas, colegio, elegibles] = await Promise.all([api<Section[]>('/api/sections'), api<Student[]>('/api/students'), api<Boleta[]>('/api/boletas'), api<SeccionColegio[]>('/api/colegio/secciones'), api<Elegible[]>('/api/sections/elegir')]);
-    return { ok: true, me, sections, students, boletas, colegio, elegibles };
+    // Una sola llamada (antes 6): /api/inicio comprueba la sesión una vez y trae todo en paralelo.
+    const r = await api<{ me: Me; sections: Section[]; students: Student[]; boletas: Boleta[]; colegio: SeccionColegio[]; elegibles: Elegible[] }>('/api/inicio');
+    return { ok: true, ...r };
   } catch (e) {
     const noDocente = e instanceof ApiError && e.code === 'NO_DOCENTE';
     // Un encargado de familia que entra por aquí va a su portal.

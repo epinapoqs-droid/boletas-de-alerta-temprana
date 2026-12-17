@@ -196,3 +196,11 @@ Encontrado con las pruebas de carga del 17/12/2026: las políticas de lectura ll
 - Resultado: lista de boletas de un docente 107 → 3 ms, del admin 556 → 8 ms; matrículas y conteos 10–25 veces más rápidos.
 - Mismo alcance comprobado con huellas md5 de lo que ve cada docente en las 5 tablas: 0 diferencias (25 docentes de prueba y 81 docentes reales, dentro de transacciones deshechas).
 - Pendiente: el mismo patrón en `incidencias`, `plan_acciones`, `contactos_familia` y `docente_seccion`.
+
+## Fase 2 del plan de rendimiento (17/12/2026)
+
+- `20261217182812_indices_llaves_foraneas.sql`: 20 índices para las llaves foráneas que el asesor marcaba sin índice (auditoría e `institucion_id`). Las columnas de pantallas y permisos ya tenían índice.
+- `20261217182823_secciones_con_conteos.sql`: `public.secciones_con_conteos()` (`security invoker`): secciones visibles con estudiantes vigentes y boletas ya contados. La usa `/api/sections` (antes bajaba todas las filas para contarlas).
+- `20261217182838_rls_por_conjunto_resto.sql`: `private.colegios_que_supervisan()`, `secciones_que_guio()`, `mis_estudiantes()`, `mis_boletas()`, `mis_sesiones()`, `mis_asignaciones_visibles()`; políticas de lectura de `incidencias`, `plan_acciones`, `contactos_familia`, `boleta_alertas`, `docente_seccion`, `asistencia_sesiones`, `asistencia_lista`, `asistencia_excepciones`, `asistencia_historial`, `asistencia_ato_disparos`, `asignaciones` y `asignacion_estudiantes` con `in (select …)`.
+- Alcance comprobado con huellas (transacciones deshechas, con datos ficticios de asistencia creados y deshechos dentro): 25 docentes + 10 familias de prueba (420 comparaciones) y 81 docentes reales (1 053 comparaciones): 0 diferencias.
+- **Regla:** en políticas de lectura no llamar funciones con columnas de la fila; usar estas funciones de conjunto.

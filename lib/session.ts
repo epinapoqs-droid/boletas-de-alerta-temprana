@@ -13,7 +13,8 @@ export type Docente = {
   instituciones: { nombre: string } | null;
 };
 
-type Ok = { supabase: Awaited<ReturnType<typeof createClient>>; docente: Docente; error?: undefined };
+export type SesionDocente = { supabase: Awaited<ReturnType<typeof createClient>>; docente: Docente };
+type Ok = SesionDocente & { error?: undefined };
 type Fallo = { error: NextResponse; supabase?: undefined; docente?: undefined };
 
 // Comprueba la sesión y busca al docente vinculado a ese usuario (RLS solo le deja ver su fila).

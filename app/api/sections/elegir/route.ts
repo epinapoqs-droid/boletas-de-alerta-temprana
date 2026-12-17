@@ -1,15 +1,18 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { errorJson, requireDocente } from '@/lib/session';
+import { seccionesElegibles } from '@/lib/datos-docente';
 
 // GET: todas las secciones del colegio para que el docente marque las suyas (nombre, nivel, guía,
 // cuántos estudiantes; ningún dato de estudiantes). POST: marca o desmarca una sección.
 export async function GET() {
   const s = await requireDocente();
   if (s.error) return s.error;
-  const { data, error } = await s.supabase.rpc('secciones_para_elegir');
-  if (error) return errorJson(error);
-  return NextResponse.json(data ?? []);
+  try {
+    return NextResponse.json(await seccionesElegibles(s));
+  } catch (e) {
+    return errorJson(e as { code?: string });
+  }
 }
 
 const schema = z.object({ seccion_id: z.uuid('Sección no válida.'), elegir: z.boolean() });
