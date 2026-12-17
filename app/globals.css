@@ -145,3 +145,7 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
   .col-falta{min-width:0;max-width:none}
 }
 .toolbar{flex-wrap:wrap}
+/* Ventanas de formulario por encima de la barra inferior del celular (que tapaba «Guardar») */
+.modal-backdrop{z-index:40}.toast{z-index:50}
+@supports (height:100dvh){.modal{max-height:calc(100dvh - 44px)}}
+@media(max-width:760px){@supports (height:100dvh){.modal{max-height:calc(100dvh - 16px)}}.modal-backdrop{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
