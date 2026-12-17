@@ -168,3 +168,11 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
 @media(max-width:760px){.atajos{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}.atajos-boton{height:44px;padding:0 14px}.atajos-panel{max-height:calc(100dvh - 190px)}}
 /* Nombre SAAT: el subtítulo largo cabe en dos líneas */
 .brand span{line-height:1.25}
+/* Nada se sale a lo ancho (encontrado con pruebas E2E en iPhone/Safari y escritorio, 2026-12-16):
+   las columnas de grid y flex pueden encogerse, así las tablas se desplazan dentro de su panel. */
+.main-area,.content-wrap,.panel,.dashboard-grid>*,.stats-grid>*,.acciones-rapidas>*{min-width:0}
+.page-heading{flex-wrap:wrap}
+.page-heading>div:first-child{flex:1 1 300px;min-width:min(100%,260px)}
+.heading-actions{flex-wrap:wrap;justify-content:flex-end}
+.fam-tabs{flex-wrap:wrap}
+@media(max-width:760px){.dashboard-grid{grid-template-columns:minmax(0,1fr)}.heading-actions{justify-content:stretch}.heading-actions .btn{flex:1 1 auto}}
