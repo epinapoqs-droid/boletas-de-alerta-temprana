@@ -11,6 +11,7 @@ import {
   LogOut, Mail, Menu, Plus, ShieldAlert, UserCog, Users, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import AdminAtajos from './admin-atajos';
 
 export type ShellMe = {
   nombre: string; correo: string; colegio: string; es_admin: boolean; es_auxiliar?: boolean;
@@ -104,6 +105,8 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
       </header>
       <div className="content-wrap">{children}</div>
     </section>
+
+    {me?.es_admin && <AdminAtajos />}
 
     <nav className="bottom-nav" aria-label="Navegación rápida">
       {barraInferior.map(c => { const i = todos.find(x => x.clave === c)!; const Icon = i.icon;

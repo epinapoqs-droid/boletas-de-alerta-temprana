@@ -149,3 +149,20 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
 .modal-backdrop{z-index:40}.toast{z-index:50}
 @supports (height:100dvh){.modal{max-height:calc(100dvh - 44px)}}
 @media(max-width:760px){@supports (height:100dvh){.modal{max-height:calc(100dvh - 16px)}}.modal-backdrop{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+/* Atajos del administrador (botón flotante) */
+.atajos{position:fixed;right:22px;bottom:22px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.atajos-boton{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border:0;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:14px;box-shadow:0 10px 28px rgba(18,28,37,.28)}
+.atajos-boton:hover{background:#a4444b}.atajos-boton:focus-visible{outline:3px solid #e09a8b;outline-offset:2px}
+.atajos-panel{width:min(380px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px #121c2540;overflow:hidden}
+.atajos-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 14px 8px 16px}
+.atajos-head strong{display:block;font-size:15px;color:#25313d}.atajos-head span{font-size:12px;color:#5d6873}
+.atajos-busca{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:0 10px;height:40px;border:1px solid #dfe5e8;border-radius:8px;color:#5d6873}
+.atajos-busca input{flex:1;border:0;outline:0;background:transparent;font-size:15px;color:var(--ink)}
+.atajos-lista{overflow-y:auto;padding:0 8px 10px}
+.atajos-titulo{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#5d6873;padding:10px 8px 4px}
+.atajos-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;text-decoration:none;color:var(--ink);min-height:44px}
+.atajos-item:hover,.atajos-item:focus-visible{background:#fbf1f2}
+.atajos-icono{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#f5f1f1;color:#a54e54;flex:none}
+.atajos-texto{flex:1;display:flex;flex-direction:column}.atajos-texto b{font-size:14px;font-weight:600;color:#2b3742}.atajos-texto small{font-size:12px;color:#5d6873;overflow-wrap:anywhere}
+.atajos-ext{color:#8a959e;flex:none}.atajos-vacio{padding:12px;color:#5d6873;font-size:14px}
+@media(max-width:760px){.atajos{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}.atajos-boton{height:44px;padding:0 14px}.atajos-panel{max-height:calc(100dvh - 190px)}}
