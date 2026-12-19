@@ -50,9 +50,11 @@ await como('adm', `select public.importar_catalogo($1::jsonb, true)`, [fs.readFi
 const s74 = await id(`select id from secciones where id_externo = 'SEC-2026-07-4'`);
 const mat = await id(`select id from materias where codigo = 'MAT'`);
 const fae = await id(`select id from materias where codigo = 'FAE'`);
-const asig = (await como('d04', 'select public.asignar_materia($1, $2, true) id', [s74, mat])).rows[0].id;
-await como('d01', 'select public.elegir_seccion($1, true)', [s74]);
-const asigFAE = (await como('d01', 'select public.asignar_materia($1, $2, true) id', [s74, fae])).rows[0].id;
+// Las materias las asigna soporte (fase 4 del panel de soporte, 19/12/2026).
+const docId = async n => (await q1(`select id from docentes where correo = $1`, [`docente${n}@colegio-prueba.test`])).id;
+const darMateria = async (n, s, m) => (await como('adm', 'select public.soporte_asignar_materia($1, $2, $3, true) id', [await docId(n), s, m])).rows[0].id;
+const asig = await darMateria('04', s74, mat);
+const asigFAE = await darMateria('01', s74, fae);
 const X = await est('EST-000032'), Y = await est('EST-000031'), H = await est('EST-000033');   // H = hermano de X
 const otro = await id(`select st.id from estudiantes st join matriculas m on m.estudiante_id = st.id and m.vigente join secciones s on s.id = m.seccion_id where s.id_externo = 'SEC-2026-07-1' limit 1`);
 const abrir = async (q, a, f, n) => (await como(q, `select public.abrir_sesion($1, $2, 1, $3) id`, [a, f, n])).rows?.[0]?.id;

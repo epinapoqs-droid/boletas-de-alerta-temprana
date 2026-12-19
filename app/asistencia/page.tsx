@@ -140,7 +140,7 @@ export default function AsistenciaPage() {
 
   return <AppShell active="asistencia">
     <div className="page-heading"><div><div className="eyebrow">ASISTENCIA</div><h1>Registro de asistencia</h1><p>Todos empiezan presentes: marca solo tardías, ausencias y escapadas. Al confirmar, si un estudiante suma 3 ausencias seguidas en la materia, se activa su boleta ATO.</p></div>
-      <div className="heading-actions"><button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div></div>
+      {base.lleva && <div className="heading-actions"><button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div>}</div>
 
     {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
     {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
@@ -151,8 +151,8 @@ export default function AsistenciaPage() {
       <ul>{noLeidos.slice(0, 8).map(a => <li key={a.id}><span className={`status-pill ${a.tipo === 'ato_creada' ? 'status-red' : 'status-amber'}`}>{a.tipo === 'ato_creada' ? 'Boleta activada' : 'Alerta agregada'}</span> {a.texto}</li>)}</ul></div>}
 
     {sinMaterias && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes materias</strong>
-      <span>{todas ? 'Ningún docente del colegio ha elegido sus materias todavía.' : 'Las materias del catálogo no aparecen solas: cada docente marca las que da en cada una de sus secciones. Si no aparece una sección, márcala primero en «Secciones» de la página principal.'}</span>
-      <div className="row-actions"><button className="btn primary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Elegir mis materias</button>
+      <span>{todas ? 'Soporte todavía no ha asignado materias a ningún docente.' : base.lleva ? 'Asigna las materias de cada docente en el Panel de soporte. Si tú también das clases, puedes tomar las tuyas aquí.' : 'Tus materias las asigna soporte (administración, auxiliares o personal administrativo). Si falta alguna, pídesela a ellos.'}</span>
+      <div className="row-actions">{base.lleva && <button className="btn primary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Elegir mis materias</button>}
         {base.lleva && <button className="btn secondary" disabled={!!ocupado} onClick={() => void trabajo('ver', async () => { const t = !todas; setTodas(t); setDetalle(null); aplicarBase(await cargarBase(t)); })}>{todas ? 'Ver solo las mías' : 'Ver todo el colegio'}</button>}</div></div></div>}
 
     {!sinMaterias && <div className="asis-layout">

@@ -27,7 +27,7 @@ const as = async (db, uid, sql) => {
 };
 // Huella estricta: md5 de cada tabla completa (todas las columnas, mismos uuid), sin auth_user_id.
 const TABLAS = ['instituciones','anios_lectivos','niveles','docentes','secciones','docente_seccion','estudiantes','matriculas','boletas','boleta_alertas','plan_acciones','contactos_familia','bitacoras_ato','ato_indicadores',
-  'materias','plan_estudios','bloques_horario','asignaciones','asignacion_estudiantes','asistencia_sesiones','asistencia_lista','asistencia_excepciones','asistencia_historial','asistencia_avisos','asistencia_ato_disparos','asistencia_ajustes','asistencia_justif_docente','encargados','encargado_estudiante','buzon_ajustes','buzon_hilos','buzon_mensajes'];
+  'materias','plan_estudios','bloques_horario','asignaciones','asignacion_estudiantes','asistencia_sesiones','asistencia_lista','asistencia_excepciones','asistencia_historial','asistencia_avisos','asistencia_ato_disparos','asistencia_ajustes','asistencia_justif_docente','encargados','encargado_estudiante','buzon_ajustes','buzon_hilos','buzon_mensajes','soporte_secciones'];
 async function huella(db) {
   const h = {};
   for (const x of TABLAS) {
@@ -75,11 +75,13 @@ await A.query(`insert into auth.users values ($1, '012340567@familia.boletas-ato
 const hilo = (await as(A, ADMIN, `select public.buzon_escribir('${aus}', 'Ausencias', 'Faltó tres días.') h`))[0].h;
 await as(A, FAM, `select public.buzon_responder('${hilo}', 'Gracias, estuvo enfermo.')`);
 await as(A, ADMIN, `select public.cambiar_ajustes_buzon(2)`);
+// panel de soporte: el admin sigue una sección
+await as(A, ADMIN, `select public.soporte_secciones_elegir(array['${sec7}']::uuid[], true)`);
 const txt = (await as(A, ADMIN, `select public.respaldo_completo() txt`))[0].txt;
 const dir = fs.mkdtempSync('/tmp/resp-');
 fs.writeFileSync(`${dir}/respaldo.json`, txt);
 const hA = await huella(A);
-t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 16 && hA.asistencia_sesiones.n === 3 && hA.asistencia_ato_disparos.n === 1 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1 && hA.encargados.n === 1 && hA.buzon_mensajes.n === 2 && hA.buzon_ajustes.n === 1, JSON.stringify(hA));
+t('original con datos', hA.estudiantes.n === 250 && hA.boletas.n === 16 && hA.asistencia_sesiones.n === 3 && hA.asistencia_ato_disparos.n === 1 && hA.matriculas.n === 251 && hA.bitacoras_ato.n === 1 && hA.encargados.n === 1 && hA.buzon_mensajes.n === 2 && hA.buzon_ajustes.n === 1 && hA.soporte_secciones.n === 1, JSON.stringify(hA));
 
 // 2) Generar el SQL con el script
 const out = execFileSync('node', [`${repo}/scripts/restaurar-respaldo.mjs`, `${dir}/respaldo.json`], { encoding: 'utf8' });

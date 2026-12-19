@@ -228,4 +228,14 @@ Decisión del usuario (19/12/2026): las secciones y materias de cada docente las
 - **Funciones** (`security invoker` → `private`, solo `authenticated`): `soporte_docentes()`, `soporte_secciones()`, `soporte_secciones_elegir(secciones[], sí/no)`, `soporte_asignaciones_docente(docente)`, `soporte_materias()`, `soporte_asistencia_seccion(sección)` (mismo formato que `mis_asignaciones`), `soporte_asignar_seccion(docente, sección, sí/no)`, `soporte_asignar_materia(docente, sección, materia, sí/no)`, `soporte_crear_materia(p)`, `soporte_editar_materia(materia, p)`.
 - **Reglas:** asignar una materia asigna también la sección (`docente_seccion` rol `docente`). Quitar una materia con sesiones la deja inactiva (la asistencia no se pierde); sin sesiones se borra; si era la última del docente en esa sección y no es el guía, se le quita la sección. No se quita la sección guía ni una sección con materias. No se desactiva una materia asignada. El código de materia no se edita.
 - **Pruebas:** `scripts/probar-soporte.mjs` (58 casos); siguen pasando incidencias 30, encargados 89, asistencia 93, restauración 43, mensajes 84. Huella de Supabase tras aplicar = huella de PGlite (23 funciones y columnas). Prueba real en `begin … rollback` como admin. Asesor de seguridad: solo el aviso previo de *Leaked Password Protection*.
-- **Pendiente (fase 5):** incluir `soporte_secciones` en `respaldo_completo()` y en `restaurar-respaldo.mjs` (las columnas nuevas ya viajan en el respaldo).
+- Las fases 4 y 5 están en la migración siguiente.
+
+## Panel de soporte, fases 4 y 5 (migración `20261219225448_soporte_cierra_autoasignacion.sql`)
+
+Decisión del usuario (19/12/2026): los docentes **ya no eligen** sus secciones ni sus materias; se las asigna el personal de soporte (administrador, auxiliares y administrativos) desde `/soporte`.
+
+- **`private.soy_soporte()`:** verdadero si el usuario es admin, auxiliar o administrativo activo.
+- **`elegir_seccion` y `asignar_materia`:** siguen existiendo, pero solo las usa el personal de soporte (para sí mismo). A un docente le responden 42501 «Tus secciones/materias las asigna soporte…». Lo que cada docente ya tenía no se toca. Ahora anotan `asignado_por`.
+- **`respaldo_completo()`:** incluye `soporte_secciones`; `restaurar-respaldo.mjs` la restaura al final.
+- **Pantallas:** la pestaña «Secciones» del docente ya no muestra la lista para marcar (solo a soporte) y Asistencia ya no ofrece «Elegir mis materias» a los docentes.
+- **Pruebas:** `probar-soporte.mjs` 65/65 (incluye fase 4 y respaldo), `probar-asistencia.mjs` y `probar-encargados.mjs` asignan las materias con `soporte_asignar_materia`; incidencias 30, encargados 89, asistencia 93, restauración 44 (compara también `soporte_secciones`), mensajes 84. Huella de Supabase = PGlite; prueba real: un docente recibe 42501 al elegir sección y el respaldo del admin trae `soporte_secciones`.

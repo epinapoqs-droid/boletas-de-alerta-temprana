@@ -65,12 +65,15 @@ const mat = await id(`select id from materias where codigo = 'MAT'`);
 const ing = await id(`select id from materias where codigo = 'ING'`);
 r = await como('d04', 'select * from public.materias_de_seccion($1)', [s74]);
 t('materias de 7-4: las del plan primero (16 del nivel 7 + otras)', r.rows?.length === 27 && r.rows[0].en_plan, JSON.stringify(r).slice(0, 200));
-r = await como('d04', 'select public.asignar_materia($1, $2, true) id', [s71, mat]);
-t('no puede tomar materia en una sección que no es suya', r.error && /Secciones/.test(r.error), JSON.stringify(r));
+const D04 = await id(`select id from docentes where correo = 'docente04@colegio-prueba.test'`);
+const D01 = await id(`select id from docentes where correo = 'docente01@colegio-prueba.test'`);
+const darMateria = (d, s, m) => como('adm', 'select public.soporte_asignar_materia($1, $2, $3, true) id', [d, s, m]);
 r = await como('d04', 'select public.asignar_materia($1, $2, true) id', [s74, mat]);
+t('un docente ya no toma materias por su cuenta (las asigna soporte)', r.code === '42501' && /soporte/.test(r.error), JSON.stringify(r));
+r = await darMateria(D04, s74, mat);
 const asig = r.rows?.[0]?.id;
-t('docente04 toma Matemática en 7-4', !!asig, JSON.stringify(r));
-await como('d04', 'select public.asignar_materia($1, $2, true) id', [s74, ing]);
+t('soporte le asigna Matemática en 7-4 a docente04', !!asig, JSON.stringify(r));
+await darMateria(D04, s74, ing);
 r = await como('d04', 'select * from public.mis_asignaciones()');
 t('mis asignaciones: 2 con 10 estudiantes y 5 lecciones de MAT', r.rows?.length === 2 && r.rows.find(x => x.materia_codigo === 'MAT')?.lecciones_semana === 5 && r.rows[0].estudiantes === 10, JSON.stringify(r.rows));
 r = await como('d04', `insert into asistencia_sesiones (institucion_id, asignacion_id, seccion_id, materia_id, fecha, cantidad_lecciones) select institucion_id, id, seccion_id, materia_id, '2026-11-02', 2 from asignaciones limit 1`);
@@ -194,7 +197,7 @@ t('se puede volver a abrir la misma fecha tras eliminar', !!(await abrir('2026-1
 
 // Grupo dividido
 const ai = await id(`select id from materias where codigo = 'AI'`);
-const asigAI = (await como('d04', 'select public.asignar_materia($1, $2, true) id', [s74, ai])).rows[0].id;
+const asigAI = (await darMateria(D04, s74, ai)).rows[0].id;
 r = await como('d04', 'select public.definir_grupo($1, $2::uuid[]) n', [asigAI, `{${X},${Y},${Z}}`]);
 t('grupo dividido con 3 estudiantes', r.rows?.[0]?.n === 3);
 const SG = (await como('d04', `select public.abrir_sesion($1, '2026-11-03', 3, 6) id`, [asigAI])).rows?.[0]?.id;
@@ -204,10 +207,9 @@ t('sesión del grupo: lista de 3', (await q1('select count(*)::int n from asiste
 // ---- FAE: materia de apoyo de Matemática (otro docente), P roja, racha compartida ----
 const fae = await id(`select id from materias where codigo = 'FAE'`);
 t('FAE ligada a Matemática por el catálogo', (await q1(`select materia_principal_id = $1 ok from materias where id = $2`, [mat, fae])).ok);
-await como('d01', 'select public.elegir_seccion($1, true)', [s74]);
-r = await como('d01', 'select public.asignar_materia($1, $2, true) id', [s74, fae]);
+r = await darMateria(D01, s74, fae);
 const asigFAE = r.rows?.[0]?.id;
-t('docente01 toma FAE en 7-4', !!asigFAE, JSON.stringify(r));
+t('soporte le asigna FAE en 7-4 a docente01', !!asigFAE, JSON.stringify(r));
 r = await como('d04', 'select * from public.mis_asignaciones()');
 const filaMat = r.rows?.find(x => x.materia_codigo === 'MAT');
 t('Matemática muestra su apoyo FAE con el docente', /FAE/.test(filaMat?.apoyos ?? '') && filaMat?.es_apoyo === false, JSON.stringify(filaMat?.apoyos));

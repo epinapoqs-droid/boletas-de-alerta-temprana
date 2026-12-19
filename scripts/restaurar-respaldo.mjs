@@ -38,6 +38,8 @@ const ORDEN = [
   'buzon_difusiones', 'buzon_difusion_secciones', 'buzon_difusion_destinos',
   // Incidencias (2026-12-16). El catálogo faltas_reac viene en la migración, como ato_indicadores.
   'incidencias',
+  // Secciones que sigue cada persona de soporte (2026-12-19).
+  'soporte_secciones',
 ];
 
 function fallar(msg) { console.error(`\nERROR: ${msg}\n`); process.exit(1); }

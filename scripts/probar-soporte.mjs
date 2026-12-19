@@ -200,9 +200,27 @@ t('no ve secciones de otro colegio', !!r.error);
 
 // ---- Lo existente sigue igual ----
 r = await como('d04', 'select * from public.secciones_para_elegir()');
-t('secciones_para_elegir sigue funcionando (fase 4 la cierra)', r.rows?.length === 25);
+t('secciones_para_elegir sigue mostrando las secciones (solo lectura)', r.rows?.length === 25);
+
+// ---- Fase 4: los docentes ya no eligen secciones ni materias ----
 r = await como('d04', 'select public.asignar_materia($1, $2, true) id', [S74, MAT]);
-t('asignar_materia (del propio docente) sigue funcionando', !!r.rows?.[0]?.id, JSON.stringify(r));
+t('un docente no toma materias por su cuenta', r.code === '42501' && /soporte/.test(r.error), JSON.stringify(r));
+r = await como('d01', 'select public.elegir_seccion($1, true)', [S72]);
+t('un docente no elige secciones por su cuenta', r.code === '42501' && /soporte/.test(r.error), JSON.stringify(r));
+r = await como('d01', 'select public.elegir_seccion($1, false)', [S73]);
+t('tampoco se quita secciones por su cuenta', r.code === '42501');
+r = await como('d02', 'select public.elegir_seccion($1, true)', [S73]);
+t('un auxiliar sí puede tomar una sección para sí', !r.error, JSON.stringify(r));
+r = await como('d02', 'select public.asignar_materia($1, $2, true) id', [S73, MAT]);
+t('un auxiliar sí puede tomar una materia para sí', !!r.rows?.[0]?.id, JSON.stringify(r));
+t('lo que el docente ya tenía se conserva', !!(await q1(`select 1 x from docente_seccion where docente_id = $1 and seccion_id = $2`, [D04, S74])));
+
+// ---- Fase 5: el respaldo incluye las secciones que sigue soporte ----
+await db.exec(`update docentes set puede_respaldar = true where correo = 'docente02@colegio-prueba.test'`);
+r = await como('d02', 'select public.respaldo_completo() txt');
+const resp = r.rows?.[0]?.txt ? JSON.parse(r.rows[0].txt) : null;
+t('respaldo_completo trae soporte_secciones', Array.isArray(resp?.tablas?.soporte_secciones) && resp.tablas.soporte_secciones.length === (await q1('select count(*)::int n from soporte_secciones')).n, JSON.stringify(r).slice(0, 200));
+t('respaldo trae quién asignó y tipo_personal', resp?.tablas?.asignaciones?.some(a => a.asignado_por) && resp?.tablas?.docentes?.some(d => d.tipo_personal === 'administrativo'));
 const sinRls = await q1(`select count(*)::int n from pg_tables t join pg_class c on c.relname = t.tablename
   join pg_namespace s on s.oid = c.relnamespace and s.nspname = 'public' where t.schemaname = 'public' and not c.relrowsecurity`);
 t('todas las tablas públicas con RLS', sinRls.n === 0);
