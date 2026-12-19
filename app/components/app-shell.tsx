@@ -8,17 +8,17 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeftRight, BookOpen, ChevronRight, ClipboardCheck, FileClock, Gavel, HeartHandshake, Home, KeyRound,
-  LogOut, Mail, Menu, Plus, ShieldAlert, UserCog, Users, X,
+  LifeBuoy, LogOut, Mail, Menu, Plus, ShieldAlert, UserCog, Users, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import AdminAtajos from './admin-atajos';
 
 export type ShellMe = {
   nombre: string; correo: string; colegio: string; es_admin: boolean; es_auxiliar?: boolean;
-  puede_respaldar?: boolean; avisos_asistencia?: number; buzon_no_leidos?: number;
+  puede_respaldar?: boolean; avisos_asistencia?: number; buzon_no_leidos?: number; tipo_personal?: string;
 };
 export type Clave = 'home' | 'boletas' | 'incidencias' | 'asistencia' | 'buzon' | 'students' | 'sections' | 'traslados'
-  | 'encargados' | 'admin' | 'respaldo' | 'cuenta';
+  | 'encargados' | 'soporte' | 'admin' | 'respaldo' | 'cuenta';
 
 type Item = { clave: Clave; href: string; label: string; icon: LucideIcon; badge?: number; ver?: boolean };
 
@@ -51,6 +51,7 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
       { clave: 'traslados', href: '/?v=traslados', label: 'Mover estudiantes', icon: ArrowLeftRight },
     ] },
     { titulo: 'Colegio', items: [
+      { clave: 'soporte', href: '/soporte', label: 'Panel de soporte', icon: LifeBuoy, ver: !!(me?.es_admin || me?.es_auxiliar || me?.tipo_personal === 'administrativo') },
       { clave: 'encargados', href: '/admin/encargados', label: 'Encargados', icon: HeartHandshake, ver: !!(me?.es_admin || me?.es_auxiliar) },
       { clave: 'admin', href: '/admin', label: 'Administración', icon: UserCog, ver: !!me?.es_admin },
       { clave: 'respaldo', href: '/respaldo', label: 'Bitácora y respaldo', icon: FileClock, ver: !!me?.puede_respaldar },

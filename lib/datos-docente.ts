@@ -24,7 +24,7 @@ export async function datosMe(s: SesionDocente) {
     // Avisos de asistencia sin leer (boletas ATO activadas por ausencias). Si la migración aún no está, 0.
     s.supabase.from('asistencia_avisos').select('id', { count: 'exact', head: true }).eq('docente_id', d.id).is('leido_en', null),
     // Auxiliar de asistencia (si la columna aún no existe, false).
-    s.supabase.from('docentes').select('es_auxiliar').eq('id', d.id).maybeSingle(),
+    s.supabase.from('docentes').select('es_auxiliar, tipo_personal').eq('id', d.id).maybeSingle(),
     // Respuestas de familias sin leer en el buzón (si la migración aún no está, 0).
     s.supabase.rpc('buzon_no_leidos'),
   ]);
@@ -36,6 +36,7 @@ export async function datosMe(s: SesionDocente) {
   return {
     avisos_asistencia: av.error ? 0 : (av.count ?? 0),
     es_auxiliar: !ax.error && !!(ax.data as { es_auxiliar?: boolean } | null)?.es_auxiliar,
+    tipo_personal: (!ax.error && (ax.data as { tipo_personal?: string } | null)?.tipo_personal) || 'docente',
     buzon_no_leidos: bz.error ? 0 : Number(bz.data ?? 0),
     nombre: d.nombre_completo, correo: d.correo, es_admin: d.es_admin,
     puede_crear_estudiantes: d.es_admin || d.puede_crear_estudiantes,

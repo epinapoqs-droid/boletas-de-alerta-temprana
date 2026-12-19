@@ -176,3 +176,6 @@ input,select,textarea{font-size:15px!important}.form-panel input,.form-panel sel
 .heading-actions{flex-wrap:wrap;justify-content:flex-end}
 .fam-tabs{flex-wrap:wrap}
 @media(max-width:760px){.dashboard-grid{grid-template-columns:minmax(0,1fr)}.heading-actions{justify-content:stretch}.heading-actions .btn{flex:1 1 auto}}
+
+/* Panel de soporte */
+.sop-nivel{border-top:1px solid var(--line)}.sop-nivel .asis-checks{padding:0 20px 14px;max-height:none}.sop-secciones{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}

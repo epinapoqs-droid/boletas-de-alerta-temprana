@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeftRight, BookOpen, ClipboardCheck, Database, ExternalLink, FileClock, Gavel, HeartHandshake, Home,
-  KeyRound, Mail, Plus, Search, ShieldAlert, UserCog, Users, X, Zap,
+  KeyRound, LifeBuoy, Mail, Plus, Search, ShieldAlert, UserCog, Users, X, Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -25,6 +25,7 @@ const GRUPOS: Grupo[] = [
   ] },
   { titulo: 'Administración', atajos: [
     { nombre: 'Cuentas de docentes y permisos', ruta: '/admin', icono: UserCog, nota: 'Crear o restablecer contraseñas y descargar el Excel' },
+    { nombre: 'Panel de soporte', ruta: '/soporte', icono: LifeBuoy, nota: 'Asignar secciones y materias, listas de asistencia' },
     { nombre: 'Encargados (familias)', ruta: '/admin/encargados', icono: HeartHandshake, nota: 'Entran con su cédula' },
     { nombre: 'Cargar base escolar', ruta: '/admin/base', icono: Database },
     { nombre: 'Catálogo de materias', ruta: '/admin/catalogo', icono: BookOpen },
