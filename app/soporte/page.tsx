@@ -7,7 +7,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
-import { AlertTriangle, BookOpen, Check, ClipboardList, Eye, LifeBuoy, Plus, Search, Trash2, UserCog, X } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowLeftRight, BookOpen, Check, ClipboardList, Eye, HeartHandshake, LifeBuoy, Plus, Search, Trash2, UserCog, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
   ESTADO_INFO, fechaLarga, letra, nombrePeriodo, resumenLecciones,
@@ -19,13 +20,16 @@ type Seccion = { id: string; nombre: string; nivel: string; nivel_orden: number;
 type MateriaAsig = { asignacion_id: string; materia_id: string; codigo: string; nombre: string; sesiones: number };
 type SeccionDocente = { seccion_id: string; seccion: string; nivel: string; nivel_orden: number; es_guia: boolean; rol: string; materias: MateriaAsig[] };
 type Materia = { id: string; codigo: string; nombre: string; tipo: string; activo: boolean; materia_principal_id: string | null; materia_principal: string; asignaciones: number; niveles_en_plan: number };
-type Pestana = 'asignaciones' | 'materias' | 'secciones' | 'listas';
+type Pestana = 'asignaciones' | 'materias' | 'secciones' | 'listas' | 'traslados' | 'familias';
+type Hallado = { id: string; id_externo: string; cedula: string; nombre_completo: string; seccion_id: string | null; seccion_nombre: string | null };
 
 const PESTANAS: { clave: Pestana; nombre: string; icono: typeof UserCog }[] = [
   { clave: 'asignaciones', nombre: 'Asignaciones', icono: UserCog },
   { clave: 'materias', nombre: 'Materias', icono: BookOpen },
   { clave: 'secciones', nombre: 'Secciones que sigo', icono: Eye },
   { clave: 'listas', nombre: 'Listas de asistencia', icono: ClipboardList },
+  { clave: 'traslados', nombre: 'Mover estudiantes', icono: ArrowLeftRight },
+  { clave: 'familias', nombre: 'Familias', icono: HeartHandshake },
 ];
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -94,6 +98,8 @@ function Soporte() {
       {pestana === 'materias' && <Materias {...ctx}/>}
       {pestana === 'secciones' && <SeccionesQueSigo {...ctx}/>}
       {pestana === 'listas' && <Listas {...ctx}/>}
+      {pestana === 'traslados' && <Traslados {...ctx}/>}
+      {pestana === 'familias' && <Familias/>}
     </>}
   </AppShell>;
 }
@@ -273,7 +279,7 @@ function Listas({ secciones, ocupado, trabajo }: Ctx) {
 
   return <div className="asis-main">
     <div className="panel"><div className="toolbar"><strong>Sección:</strong>
-      {visibles.map(s => <button key={s.id} className={`btn small-btn ${s.id === secId ? 'primary' : 'secondary'}`} onClick={() => setSecId(s.id)}>{s.nombre}{s.sesiones_abiertas ? ` · ${s.sesiones_abiertas}` : ''}</button>)}
+      {visibles.map(s => <button key={s.id} className={`btn small-btn ${s.id === secId ? 'primary' : 'secondary'}`} onClick={() => setSecId(s.id)}>{s.nombre}{s.sesiones_abiertas ? ` (${s.sesiones_abiertas} sin confirmar)` : ''}</button>)}
       {seguidas.length > 0 && <button className="text-button" onClick={() => setVerTodas(t => !t)}>{verTodas ? 'Solo las que sigo' : 'Ver todas las secciones'}</button>}
       {!seguidas.length && <span className="field-hint">Marca tus secciones en «Secciones que sigo» para ver solo esas.</span>}</div></div>
 
@@ -322,4 +328,49 @@ function Listas({ secciones, ocupado, trabajo }: Ctx) {
       </section>}
     </div>}
   </div>;
+}
+
+// ---------- Mover estudiantes (las mismas funciones que usa cualquier docente) ----------
+function Traslados({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
+  const [texto, setTexto] = useState('');
+  const [hallados, setHallados] = useState<Hallado[] | null>(null);
+  const [elegido, setElegido] = useState<Hallado | null>(null);
+  const [destino, setDestino] = useState(''); const [motivo, setMotivo] = useState('');
+  const buscar = () => trabajo('buscar', async () => {
+    if (texto.trim().length < 2) throw new Error('Escribe al menos 2 letras del nombre, la cédula o el código.');
+    setHallados(await rpc<Hallado[]>('buscar_estudiantes', { p_texto: texto.trim() })); setElegido(null);
+  });
+  return <div className="asis-main">
+    <div className="panel"><div className="panel-head"><div><h2>Buscar estudiante</h2><p>Busca en todo el colegio por nombre, cédula o código. Al moverlo, sus boletas abiertas pasan a la sección nueva y queda registrado quién lo hizo.</p></div></div>
+      <form className="toolbar" onSubmit={e => { e.preventDefault(); void buscar(); }}>
+        <div className="search-field"><Search size={15}/><input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Nombre, apellidos, cédula o código" aria-label="Buscar estudiante"/></div>
+        <button className="btn primary small-btn" type="submit" disabled={!!ocupado}>{ocupado === 'buscar' ? 'Buscando…' : 'Buscar'}</button>
+        <span className="result-count">{hallados ? `${hallados.length} encontrado(s)${hallados.length === 30 ? ' (máx. 30)' : ''}` : ''}</span></form>
+      {hallados && <div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>CÉDULA</th><th>SECCIÓN ACTUAL</th><th/></tr></thead><tbody>
+        {hallados.map(h => <tr key={h.id}><td><strong>{h.nombre_completo}</strong></td><td>{h.cedula || '—'}</td><td>{h.seccion_nombre || 'Sin sección'}</td>
+          <td><button className="btn secondary small-btn" onClick={() => { setElegido(h); setDestino(''); setMotivo(''); }}><ArrowLeftRight size={14}/> Mover</button></td></tr>)}
+      </tbody></table>{!hallados.length && <div className="empty-state"><strong>No encontré estudiantes con ese texto</strong></div>}</div>}</div>
+
+    {elegido && <div className="panel"><div className="panel-head"><div><h2>Mover a {elegido.nombre_completo}</h2><p>Sección actual: {elegido.seccion_nombre || 'sin sección'}.</p></div>
+      <button className="icon-button" aria-label="Cancelar" onClick={() => setElegido(null)}><X size={16}/></button></div>
+      <div className="asis-form">
+        <label>Sección nueva<select value={destino} onChange={e => setDestino(e.target.value)}><option value="">Elige…</option>
+          {secciones.filter(s => s.id !== elegido.seccion_id).map(s => <option key={s.id} value={s.id}>{s.nombre}{s.nivel ? ` (${s.nivel})` : ''}</option>)}</select></label>
+        <label>Motivo<input value={motivo} maxLength={300} placeholder="Ej.: cambio de horario" onChange={e => setMotivo(e.target.value)}/></label>
+        <button className="btn primary" disabled={!!ocupado || !destino} onClick={() => {
+          const nombre = secciones.find(s => s.id === destino)?.nombre ?? 'la sección nueva';
+          if (!window.confirm(`¿Mover a ${elegido.nombre_completo} a ${nombre}?`)) return;
+          void trabajo('mover', async () => {
+            await rpc('trasladar_estudiante', { p_estudiante: elegido.id, p_seccion: destino, p_motivo: motivo });
+            setElegido(null); setHallados(null); await refrescarComunes(); return `${elegido.nombre_completo} quedó en ${nombre}.`;
+          });
+        }}><ArrowLeftRight size={16}/> {ocupado === 'mover' ? 'Moviendo…' : 'Mover'}</button></div></div>}
+  </div>;
+}
+
+// ---------- Familias: la pantalla de encargados que ya existe ----------
+function Familias() {
+  return <div className="panel"><div className="empty-state"><div className="empty-icon"><HeartHandshake size={22}/></div><strong>Encargados de familia</strong>
+    <span>Registra a los encargados, vincúlalos con sus estudiantes y crea o restablece sus contraseñas (entran con su cédula). Al crear cuentas puedes descargar el Excel para entregarlas.</span>
+    <div className="row-actions"><Link className="btn primary" href="/admin/encargados"><HeartHandshake size={16}/> Abrir encargados</Link></div></div></div>;
 }

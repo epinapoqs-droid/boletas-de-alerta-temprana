@@ -57,9 +57,13 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
       { clave: 'respaldo', href: '/respaldo', label: 'Bitácora y respaldo', icon: FileClock, ver: !!me?.puede_respaldar },
     ] },
   ];
+  // Personal administrativo: no da clases; su trabajo está en el Panel de soporte.
+  const administrativo = me?.tipo_personal === 'administrativo';
+  const soloDocente: Clave[] = ['home', 'boletas', 'incidencias', 'asistencia', 'buzon', 'students', 'sections', 'traslados'];
+  if (administrativo) for (const g of grupos) g.items = g.items.map(i => soloDocente.includes(i.clave) ? { ...i, ver: false } : i);
   const todos = grupos.flatMap(g => g.items);
   const actual = todos.find(i => i.clave === active)?.label ?? (active === 'cuenta' ? 'Mi contraseña' : '');
-  const barraInferior: Clave[] = ['home', 'boletas', 'incidencias', 'asistencia'];
+  const barraInferior: Clave[] = administrativo ? ['soporte', 'encargados'] : ['home', 'boletas', 'incidencias', 'asistencia'];
   const cerrar = () => setMenuAbierto(false);
 
   const enlace = (i: Item) => {
@@ -99,10 +103,10 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
         <div className="breadcrumbs">
           {active !== 'home' ? <><Link href="/" className="miga-inicio">Inicio</Link><ChevronRight size={15} /><strong>{actual}</strong></> : <strong>Inicio</strong>}
         </div>
-        <div className="top-actions">
+        {!administrativo && <div className="top-actions">
           <Link className="btn secondary small-btn rapido" href="/incidencias?nueva=1"><Plus size={15} /> <span>Incidencia</span></Link>
           <Link className="btn primary small-btn rapido" href="/?v=boletas&nueva=1"><Plus size={15} /> <span>Boleta</span></Link>
-        </div>
+        </div>}
       </header>
       <div className="content-wrap">{children}</div>
     </section>
@@ -111,7 +115,7 @@ export default function AppShell({ active, me: meProp, children }: { active: Cla
 
     <nav className="bottom-nav" aria-label="Navegación rápida">
       {barraInferior.map(c => { const i = todos.find(x => x.clave === c)!; const Icon = i.icon;
-        return <Link key={c} href={i.href} className={active === c ? 'active' : ''} aria-current={active === c ? 'page' : undefined}><Icon size={21} /><span>{i.label.replace(' ATO', '')}</span>{(i.badge ?? 0) > 0 && <b>{i.badge}</b>}</Link>; })}
+        return <Link key={c} href={i.href} className={active === c ? 'active' : ''} aria-current={active === c ? 'page' : undefined}><Icon size={21} /><span>{i.label.replace(' ATO', '').replace('Panel de soporte', 'Soporte')}</span>{(i.badge ?? 0) > 0 && <b>{i.badge}</b>}</Link>; })}
       <button onClick={() => setMenuAbierto(true)} className={barraInferior.includes(active) ? '' : 'active'} aria-label="Abrir el menú completo">
         <Menu size={21} /><span>Menú</span>{((me?.buzon_no_leidos ?? 0) > 0) && <b>{me?.buzon_no_leidos}</b>}
       </button>

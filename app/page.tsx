@@ -17,7 +17,7 @@ type Boleta = { id: string; registration_date: string; status: string; observati
 type ActionRow = { action: string; start_date: string; end_date: string; responsible: string; notes: string; referred_institution: string };
 type ContactRow = { contact_date: string; channel: string; person: string; notes: string };
 type StudentForm = StudentInput & { section_id: string };
-type Me = { nombre: string; correo: string; es_admin: boolean; puede_crear_estudiantes: boolean; puede_ver_historial?: boolean; puede_respaldar?: boolean; respaldo?: { dias: number | null; aviso: boolean } | null; colegio: string; avisos_asistencia?: number; es_auxiliar?: boolean; buzon_no_leidos?: number };
+type Me = { nombre: string; correo: string; es_admin: boolean; tipo_personal?: string; puede_crear_estudiantes: boolean; puede_ver_historial?: boolean; puede_respaldar?: boolean; respaldo?: { dias: number | null; aviso: boolean } | null; colegio: string; avisos_asistencia?: number; es_auxiliar?: boolean; buzon_no_leidos?: number };
 type HistorialAto = { boleta_id: string; id_externo: string | null; fecha_registro: string; estado: string; seccion: string; nivel: string; anio: number | null; total_alertas: number };
 type SeccionColegio = { id: string; nombre: string; nivel: string; anio: number };
 type Elegible = { id: string; nombre: string; nivel: string; guia: string; estudiantes: number; mia: boolean; soy_guia: boolean };
@@ -83,6 +83,7 @@ function Home() {
   const [alertCodes, setAlertCodes] = useState<number[]>([]); const [actions, setActions] = useState<ActionRow[]>([]); const [contacts, setContacts] = useState<ContactRow[]>([]); const [expandedDimensions, setExpandedDimensions] = useState<string[]>([]); const [saving, setSaving] = useState(false);
 
   function aplicar(r: Cargado) {
+    if (r.ok && r.me.tipo_personal === 'administrativo') { router.replace('/soporte'); return; }
     if (r.ok) { setMe(r.me); setSections(r.sections); setStudents(r.students); setBoletas(r.boletas); setColegio(r.colegio); setElegibles(r.elegibles); }
     else if (r.familia) { window.location.replace('/familia'); return; }
     else if (r.noDocente) setNoDocente(r.error);
