@@ -1,10 +1,11 @@
 'use client';
 
-// Botón flotante «Atajos» solo para el administrador: abre una ventana con todos los atajos y rutas
+// Ventana de «Atajos» solo para el administrador (se abre desde el menú, en la hoja «Colegio», o con Alt + A), con todos los atajos y rutas
 // de la app (crear, día a día, grupos, administración y paneles de los servicios).
 // Solo navega: no cambia datos. Los permisos reales los siguen revisando el servidor y la base (RLS).
 // Teclado: Alt + A abre o cierra; Esc cierra.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeftRight, BookOpen, ClipboardCheck, Database, ExternalLink, FileClock, Gavel, HeartHandshake, Home,
@@ -54,8 +55,7 @@ const GRUPOS: Grupo[] = [
 
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export default function AdminAtajos() {
-  const [abierto, setAbierto] = useState(false);
+export default function AdminAtajos({ abierto, setAbierto }: { abierto: boolean; setAbierto: Dispatch<SetStateAction<boolean>> }) {
   const [busca, setBusca] = useState('');
   const caja = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
@@ -69,7 +69,7 @@ export default function AdminAtajos() {
     window.addEventListener('keydown', tecla);
     window.addEventListener('pointerdown', fuera);
     return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('pointerdown', fuera); };
-  }, []);
+  }, [setAbierto]);
 
   useEffect(() => { if (abierto) campo.current?.focus(); }, [abierto]);
 
@@ -82,8 +82,9 @@ export default function AdminAtajos() {
 
   const cerrar = () => { setAbierto(false); setBusca(''); };
 
+  if (!abierto) return null;
   return <div className="atajos" ref={caja}>
-    {abierto && <div className="atajos-panel" role="dialog" aria-label="Atajos del administrador">
+    <div className="atajos-panel" role="dialog" aria-label="Atajos del administrador">
       <div className="atajos-head">
         <div><strong>Atajos del administrador</strong><span>Alt + A para abrir o cerrar</span></div>
         <button className="icon-button" onClick={cerrar} aria-label="Cerrar los atajos"><X size={18}/></button>
@@ -101,9 +102,6 @@ export default function AdminAtajos() {
         </div>)}
         {!grupos.length && <p className="atajos-vacio">No hay atajos con «{busca}».</p>}
       </div>
-    </div>}
-    <button className="atajos-boton" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-label="Atajos del administrador" title="Atajos del administrador (Alt + A)">
-      {abierto ? <X size={20}/> : <Zap size={20}/>}<span>Atajos</span>
-    </button>
+    </div>
   </div>;
 }

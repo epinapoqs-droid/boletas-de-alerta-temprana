@@ -1,5 +1,18 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import './globals.css';
+import './talonario.css';
+
+// Letra propia de SAAT, incluida en el proyecto (licencia OFL en app/fonts): no depende de internet.
+const letra = localFont({
+  src: [
+    { path: './fonts/barlow-semi-condensed-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/barlow-semi-condensed-latin-500-normal.woff2', weight: '500' },
+    { path: './fonts/barlow-semi-condensed-latin-600-normal.woff2', weight: '600' },
+    { path: './fonts/barlow-semi-condensed-latin-700-normal.woff2', weight: '700' },
+  ],
+  variable: '--letra', display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'SAAT — Sistema de Asistencia y Alertas Tempranas',
@@ -11,8 +24,8 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: '#26323e', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#eaedee', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es"><body>{children}</body></html>;
+  return <html lang="es" className={letra.variable}><body>{children}</body></html>;
 }
