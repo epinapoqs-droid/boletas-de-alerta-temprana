@@ -1,19 +1,21 @@
 # Diseño de SAAT
 
-**Para quién y dónde se usa:** docentes de colegio, en la computadora del aula o en el celular y con pocos minutos entre lecciones; también administración, auxiliares y personal administrativo.
-**Idea en una frase:** un talonario de boletas de papel con sus copias de color.
+**Para quién y dónde se usa:** docentes de colegio, en la computadora del aula o en el celular; también administración, auxiliares y personal administrativo.
+**Idea en una frase:** la misma estructura del Registro Académico (tarjetas con dibujo y barra inferior), en azul espacial con luz neón.
+
+Decisión de Carlos (25/12/2026): que SAAT siga el diseño del Registro. Reemplaza al diseño «Talonario», que no le gustó.
 
 | Rasgo | Decisión | Por qué |
 |---|---|---|
-| Navegación | Barra abajo a la derecha (ancho completo en el celular) con «Nueva boleta», «Pasar lista» y «Menú». El menú se despliega hacia arriba en hojas: cuenta, Colegio, Mis grupos y Día a día | Lo más usado queda siempre a la vista y cerca del pulgar |
-| Pieza principal | Boletas abiertas como talones: matriz de color con sección y fecha, línea perforada y cuerpo blanco | Se ve de un vistazo qué estudiante necesita seguimiento |
-| Color | Papel gris claro `#eaedee`, copias rosada `#f1dade` y amarilla `#f1e6bf`, tinta `#3d3a44`, gris ciruela `#5e5566` para actuar | Tonos suaves, a pedido del usuario; todos los textos con contraste de 4,5 o más |
-| Letra | Barlow Semi Condensed, incluida en `app/fonts` (licencia OFL) | Parece letra de formulario y no depende de internet |
-| Forma | Esquinas rectas, sin sombras en los paneles; la línea de puntos separa como una perforación | Papel cortado |
-| Sello | Las hojas del talonario que se levantan una tras otra al abrir el menú | Nadie más lo usa entre los proyectos |
+| Navegación | Barra inferior centrada: Inicio, Nueva boleta, Nueva incidencia, los módulos del colegio según el permiso y «Más» | Igual que el Registro; sirve con el pulgar |
+| Pieza principal | Inicio con bienvenida, ocho tarjetas ilustradas (cuatro columnas; dos en el celular) y un resumen con datos reales | Se reconoce cada módulo por su dibujo |
+| Color | Noche azul `#060d1a`, tarjetas `#0f2135`, neón `#6fe3f0`. Las pantallas de trabajo van en claro con botones azul petróleo `#14657a` | Las tablas y los formularios largos se leen mejor en claro |
+| Letra | Inter, incluida en `app/fonts` (licencia OFL) | La del Registro |
+| Forma | Esquinas suaves y borde fino con brillo | La del Registro |
+| Sello | La barra gira como una rueda al pasar el cursor | La del Registro |
 
-**Color de cada estado:** Activada, rosada · En proceso, amarilla · En espera, gris · Cerrada, verde claro. El estado siempre va también escrito.
+**Dónde está:** `app/estilo.css` (variables y estilos, después de `globals.css`), `app/components/app-shell.tsx` (franja, barra y «Más»), `app/components/modulos.ts` (tarjetas y módulos), `app/components/barra-rueda.ts`, `Inicio` en `app/page.tsx`.
 
-**Dónde está:** `app/talonario.css` (variables y estilos, se carga después de `globals.css`), `app/components/app-shell.tsx` (cabecera, barra y menú), `Inicio` en `app/page.tsx`, `app/components/admin-atajos.tsx` (se abre desde la hoja Colegio o con Alt + A).
+**Dibujos** (`public/ilustraciones`, proporción 9:4): `asistencia`, `incidencias`, `estudiantes` y `secciones` vienen del Registro; `boletas`, `buzon`, `mover` y `cuenta` se dibujaron para SAAT.
 
-**No hacer:** volver al menú lateral oscuro ni a los cuatro indicadores; poner sombras o esquinas redondas en los paneles; usar rosado o amarillo como adorno donde no signifiquen un estado o un grupo; inventar cifras: si no hay dato, se dice.
+**No hacer:** repetir en «Más» lo que en el inicio ya está como tarjeta; poner tablas sobre fondo oscuro; inventar cifras en el resumen.

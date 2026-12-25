@@ -5,7 +5,8 @@ import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
-import { AlertTriangle, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, ClipboardList, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
+import { TARJETAS } from '@/app/components/modulos';
+import { AlertTriangle, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
 import { ATO_DIMENSIONES, ATO_ESTADOS } from '@/lib/ato-alertas';
 import { createClient } from '@/lib/supabase/client';
 import { EMPTY_STUDENT, STUDENT_FIELDS } from '@/lib/student-fields';
@@ -64,7 +65,6 @@ function Home() {
   // La pestaña vive en la dirección (/?v=boletas): el menú común, el botón Atrás y los enlaces la abren directo.
   const params = useSearchParams(); const router = useRouter();
   const v = params.get('v') as Tab | null; const tab: Tab = v && TABS.includes(v) ? v : 'home';
-  const setTab = (k: Tab) => router.push(k === 'home' ? '/' : `/?v=${k}`, { scroll: false });
   const [sections, setSections] = useState<Section[]>([]); const [students, setStudents] = useState<Student[]>([]); const [boletas, setBoletas] = useState<Boleta[]>([]);
   const [loading, setLoading] = useState(true); const [message, setMessage] = useState(''); const [error, setError] = useState('');
   const [studentSearch, setStudentSearch] = useState(''); const [boletaSearch, setBoletaSearch] = useState(''); const [sectionFilter, setSectionFilter] = useState('');
@@ -196,8 +196,8 @@ function Home() {
   return <AppShell active={tab} me={me} onNuevaBoleta={resetBoleta}>
       {message && <div className="toast success"><Check size={17} />{message}<button onClick={() => setMessage('')}><X size={15} /></button></div>}{error && <div className="toast error"><AlertTriangle size={17} />{error}<button onClick={() => setError('')}><X size={15} /></button></div>}
       {tab === 'home' && (me?.avisos_asistencia ?? 0) > 0 && <div className="aviso-respaldo"><ShieldAlert size={17}/><span><strong>{me?.avisos_asistencia} aviso(s) de asistencia:</strong> se activaron boletas ATO por 3 ausencias seguidas. <Link href="/asistencia">Ver en Asistencia</Link></span></div>}{tab === 'home' && me?.respaldo?.aviso && <div className="aviso-respaldo"><AlertTriangle size={17}/><span>{me.respaldo.dias === null ? <><strong>Todavía no hay ningún respaldo completo guardado.</strong> Supabase gratis no guarda copias: haz uno para no perder información.</> : <><strong>El último respaldo completo es de hace {me.respaldo.dias} días.</strong> Conviene hacer uno al menos cada semana.</>}</span><Link className="btn primary small-btn" href="/respaldo"><FolderSync size={15}/> Respaldar ahora</Link></div>}
-      {tab === 'home' && <Inicio nombre={me?.nombre?.split(' ')[0] || 'docente'} cargando={loading} boletas={boletas} secciones={sections}
-        onAbrir={editBoleta} onNueva={resetBoleta} onTodas={() => setTab('boletas')} onBuscar={q => { setSectionFilter(''); setStudentSearch(q); setTab('students'); }}/>}
+      {tab === 'home' && <Inicio nombre={me?.nombre || 'docente'} colegio={me?.colegio ?? ''} avisos={{ asistencia: me?.avisos_asistencia ?? 0, buzon: me?.buzon_no_leidos ?? 0 }} cargando={loading}
+        boletas={boletas} secciones={sections} estudiantes={students.length}/>}
 
       {tab === 'traslados' && <><div className="page-heading"><div><div className="eyebrow">TRASLADOS</div><h1>Mover estudiantes</h1><p>Busca a cualquier estudiante del colegio y cámbialo de sección. El cambio se ve enseguida para todos los docentes.</p></div>{me?.puede_crear_estudiantes && <button className="btn primary" onClick={()=>{setNuevoForm({ ...NUEVO_ESTUDIANTE, seccion_id: sections[0]?.id || '' });setNuevoOpen(true);}}><UserPlus size={17}/> Nuevo estudiante</button>}</div>
         <div className="panel directory-panel"><form className="toolbar" onSubmit={buscarEstudiantes}><div className="search-field"><Search size={17}/><input placeholder="Nombre, apellidos, cédula o código del estudiante…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></div><button className="btn primary small-btn" type="submit" disabled={buscando}>{buscando?'Buscando…':'Buscar'}</button><span className="result-count">{hallados ? `${hallados.length} encontrados${hallados.length===30?' (máx. 30)':''}` : ''}</span></form>
@@ -242,43 +242,35 @@ function Heading({eyebrow,title,detail}:{eyebrow:string;title:string;detail:stri
 function FormSection({n,title,detail}:{n:string;title:string;detail:string}){return <div className="form-section-title"><span>{n}</span><div><strong>{title}</strong><small>{detail}</small></div></div>;}
 function RepeatHead({label,onDelete}:{label:string;onDelete:()=>void}){return <div className="repeat-card-title"><span>{label}</span><button type="button" className="icon-button danger-icon" onClick={onDelete}><Trash2 size={15}/></button></div>;}
 function Empty({icon,title,detail,action}:{icon:ReactNode;title:string;detail:string;action?:ReactNode}){return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><span>{detail}</span>{action}</div>;}
-// Pantalla de inicio: las boletas abiertas como talones (matriz de color con la sección y la fecha, y el cuerpo blanco).
-const ORDEN_ESTADO = ['Activada', 'En proceso', 'En espera'];
-const TONO_TALON: Record<string, string> = { 'Activada': 'rosada', 'En proceso': 'amarilla', 'En espera': 'gris' };
-const TALONES_EN_INICIO = 8;
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
-function fechaCorta(f: string) {
-  const [a, m, d] = f.slice(0, 10).split('-').map(Number); if (!a || !m || !d) return 'Sin fecha';
-  return `${d} ${MESES[m - 1]}${a === now.getFullYear() ? '' : ` ${a}`}`;
-}
-function Inicio({nombre,cargando,boletas,secciones,onAbrir,onNueva,onTodas,onBuscar}:{nombre:string;cargando:boolean;boletas:Boleta[];secciones:Section[];onAbrir:(id:string)=>void;onNueva:()=>void;onTodas:()=>void;onBuscar:(q:string)=>void}) {
-  const [q, setQ] = useState('');
-  const abiertas = useMemo(() => boletas.filter(b => ORDEN_ESTADO.includes(b.status))
-    .sort((x, y) => ORDEN_ESTADO.indexOf(x.status) - ORDEN_ESTADO.indexOf(y.status) || x.registration_date.localeCompare(y.registration_date)), [boletas]);
-  return <div className="inicio">
-    <div className="inicio-cabeza">
-      <h1>Buen día, {nombre}</h1>
-      <form className="inicio-busca" role="search" onSubmit={e => { e.preventDefault(); onBuscar(q.trim()); }}><Search size={18} aria-hidden="true"/><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar estudiante" aria-label="Buscar estudiante"/></form>
-    </div>
+// Pantalla de inicio: bienvenida, tarjetas con dibujo y resumen (diseño del Registro Académico).
+function Inicio({nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{nombre:string;colegio:string;avisos:{asistencia:number;buzon:number};cargando:boolean;boletas:Boleta[];secciones:Section[];estudiantes:number}) {
+  const cuenta = (estado: string) => boletas.filter(b => b.status === estado).length;
+  const activadas = cuenta('Activada'); const enProceso = cuenta('En proceso'); const abiertas = activadas + enProceso + cuenta('En espera');
+  const anio = secciones[0]?.school_year; const v = (n: number) => cargando ? '…' : n;
+  return <>
+    <header className="hero">
+      <div><div className="hero-sobre"><ShieldAlert size={18} aria-hidden="true"/> Asistencia y alertas tempranas</div><h1>Buen día, {nombre}</h1><p>Tus grupos, tus boletas y tus herramientas en un solo lugar.</p></div>
+      <div className="hero-colegio"><span>Tu colegio</span><strong>{colegio || 'Conectando…'}</strong><span>{cargando ? 'Cargando…' : `${secciones.length} ${secciones.length === 1 ? 'sección' : 'secciones'}${anio ? `, curso ${anio}` : ''}`}</span></div>
+    </header>
     <div className="inicio-cuerpo">
-      <section className="inicio-boletas" aria-labelledby="t-boletas">
-        <div className="inicio-titulo"><h2 id="t-boletas">Boletas abiertas</h2>{abiertas.length > 0 && <span>Primero las activadas, de la más vieja a la más nueva</span>}</div>
-        {cargando ? <p className="inicio-nota">Cargando datos…</p> : abiertas.length ? <ul className="talones">{abiertas.slice(0, TALONES_EN_INICIO).map(b => <li key={b.id}><button type="button" className="talon" onClick={() => onAbrir(b.id)}>
-          <span className={`talon-matriz talon-${TONO_TALON[b.status]}`}><strong>{b.section_name}</strong><span>{fechaCorta(b.registration_date)}</span></span>
-          <span className="talon-cuerpo"><span className="talon-datos"><strong>{studentLabel(b)}</strong><span>{b.alert_count} {b.alert_count === 1 ? 'alerta' : 'alertas'}</span>{b.observations && <span className="talon-obs">{b.observations}</span>}</span><span className="talon-estado">{b.status}</span></span>
-        </button></li>)}</ul>
-          : <Empty icon={<ClipboardList size={24}/>} title="No tienes boletas abiertas" detail="Cuando registres una boleta para un estudiante de tus secciones, aparecerá aquí." action={<button className="btn primary small-btn" onClick={onNueva}><Plus size={15}/> Nueva boleta</button>}/>}
-        {!cargando && boletas.length > 0 && <button type="button" className="text-button inicio-todas" onClick={onTodas}>Ver todas las boletas ({boletas.length})</button>}
+      <h2>¿Qué necesitas hacer?</h2><p className="inicio-guia">Elige una opción para abrirla.</p>
+      <section className="tarjetas" aria-label="Módulos">{TARJETAS.map(t => { const n = t.clave === 'asistencia' ? avisos.asistencia : t.clave === 'buzon' ? avisos.buzon : 0; return <Link key={t.clave} href={t.href} className="tarjeta">
+        <span className="tarjeta-dibujo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- ya viene optimizada */}
+          <img src={`/ilustraciones/${t.dibujo}`} alt="" width={604} height={268}/></span>
+        <span className="tarjeta-pie"><span className="tarjeta-titulo">{t.label}</span>{n > 0 ? <b className="aviso-num">{n} {n === 1 ? 'nuevo' : 'nuevos'}</b> : <span className="tarjeta-etiqueta">{t.etiqueta}</span>}</span>
+      </Link>; })}</section>
+      <section className="resumen" aria-label="Resumen de tus grupos">
+        <Dato color="#6fb7ff" titulo="Estudiantes" valor={v(estudiantes)} detalle="en tus secciones"/>
+        <Dato color="#ff7d87" titulo="Boletas activadas" valor={v(activadas)} detalle="por atender"/>
+        <Dato color="#ffc857" titulo="En proceso" valor={v(enProceso)} detalle="con seguimiento"/>
+        <Dato color="#5fe0b0" titulo="Boletas abiertas" valor={v(abiertas)} detalle={cargando ? '' : `de ${boletas.length} registradas`}/>
+        <Link href="/?v=boletas" className="resumen-enlace">Ver boletas <ChevronRight size={16} aria-hidden="true"/></Link>
       </section>
-      <aside className="inicio-listas" aria-labelledby="t-listas">
-        <h2 id="t-listas">Pasar lista</h2>
-        {secciones.length ? <ul>{secciones.map(s => <li key={s.id}><Link href="/asistencia"><strong>{s.name}</strong><span>{s.student_count} {s.student_count === 1 ? 'estudiante' : 'estudiantes'}</span></Link></li>)}</ul>
-          : !cargando && <p className="inicio-nota">Todavía no tienes secciones. Las asigna soporte.</p>}
-        <p className="inicio-nota">Solo ves tus secciones. Los datos vienen de la base escolar del colegio.</p>
-      </aside>
     </div>
-  </div>;
+  </>;
 }
+function Dato({color,titulo,valor,detalle}:{color:string;titulo:string;valor:number|string;detalle:string}){return <div className="dato" style={{borderLeftColor:color}}><span>{titulo}</span><strong>{valor}</strong><span>{detalle}</span></div>;}
 function studentLabel(student: Pick<Student, 'first_name' | 'first_surname' | 'second_surname'>) { const surnames = [student.first_surname, student.second_surname].filter(Boolean).join(' '); return surnames ? `${surnames}, ${student.first_name}` : student.first_name; }
 function StudentName({student}:{student:Student|Boleta}){return <div className="student-cell"><div className="initials">{student.first_name.slice(0,1)}{student.first_surname.slice(0,1)}</div><div><strong>{studentLabel(student)}</strong><small>N.º {student.student_number||'—'}</small></div></div>;}
 function Toolbar({search,setSearch,sectionFilter,setSectionFilter,sections,placeholder,count}:{search:string;setSearch:(v:string)=>void;sectionFilter:string;setSectionFilter:(v:string)=>void;sections:Section[];placeholder:string;count:string}){return <div className="toolbar"><div className="search-field"><Search size={17}/><input placeholder={placeholder} value={search} onChange={e=>setSearch(e.target.value)}/></div><label className="filter-select"><Filter size={15}/><select value={sectionFilter} onChange={e=>setSectionFilter(e.target.value)}><option value="">Todas las secciones</option>{sections.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><span className="result-count">{count}</span></div>;}

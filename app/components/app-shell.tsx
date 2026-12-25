@@ -1,23 +1,22 @@
 'use client';
 
-// Marco común de la app del docente: cabecera y barra abajo a la derecha con el menú que se despliega
-// como un talonario (una hoja por grupo). Todas las pantallas del docente lo usan, así la navegación
-// no se pierde al pasar de Boletas a Asistencia, Incidencias o el Buzón. El diseño se explica en DISENO.md.
+// Marco común de la app del docente, con el diseño del Registro Académico (estilo «Azul espacial»):
+// franja de arriba en las pantallas, bienvenida grande en el inicio y barra inferior con «Más».
+// Las decisiones de diseño están en DISENO.md; los colores, en app/estilo.css.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronUp, LogOut, Plus } from 'lucide-react';
+import { Gavel, LayoutGrid, LogOut, Plus, ShieldAlert, Zap } from 'lucide-react';
 import AdminAtajos from './admin-atajos';
+import { INICIO, TARJETAS, modulosColegio } from './modulos';
+import type { Clave, Modulo } from './modulos';
+import { useBarraRueda } from './barra-rueda';
 
+export type { Clave } from './modulos';
 export type ShellMe = {
   nombre: string; correo: string; colegio: string; es_admin: boolean; es_auxiliar?: boolean;
   puede_respaldar?: boolean; avisos_asistencia?: number; buzon_no_leidos?: number; tipo_personal?: string;
 };
-export type Clave = 'home' | 'boletas' | 'incidencias' | 'asistencia' | 'buzon' | 'students' | 'sections' | 'traslados'
-  | 'encargados' | 'soporte' | 'admin' | 'respaldo' | 'cuenta';
-
-type Item = { clave: Clave; href: string; label: string; badge?: number; ver?: boolean };
-type Hoja = { titulo: string; tono: string; items: Item[] };
 
 export default function AppShell({ active, me: meProp, onNuevaBoleta, children }: {
   active: Clave; me?: ShellMe | null;
@@ -28,8 +27,10 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
   const [meFetched, setMeFetched] = useState<ShellMe | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [atajos, setAtajos] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
   const barra = useRef<HTMLElement>(null);
-  const boton = useRef<HTMLButtonElement>(null);
+  const mas = useRef<HTMLButtonElement>(null);
+  useBarraRueda(barra);
   const me = meProp ?? meFetched;
 
   // Si la pantalla no trae los datos del docente, el marco los pide una vez.
@@ -40,87 +41,68 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
     return () => { vivo = false; };
   }, [meProp]);
 
-  // Con el menú abierto: Esc lo cierra y devuelve el foco al botón; un toque fuera también lo cierra.
+  // Con «Más» abierto: Esc lo cierra y devuelve el foco al botón; un toque fuera también lo cierra.
   useEffect(() => {
     if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAbierto(false); boton.current?.focus(); } };
-    const fuera = (e: PointerEvent) => { if (!barra.current?.contains(e.target as Node)) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAbierto(false); mas.current?.focus(); } };
+    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
     window.addEventListener('keydown', tecla);
     window.addEventListener('pointerdown', fuera);
     return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('pointerdown', fuera); };
   }, [abierto]);
 
   // Personal administrativo: no da clases; su trabajo está en el Panel de soporte.
-  const administrativo = me?.tipo_personal === 'administrativo';
-  const docente = !administrativo;
-  // De arriba hacia abajo: lo de todos los días queda junto a la barra, cerca del pulgar.
-  const hojas: Hoja[] = [
-    { titulo: 'Colegio', tono: 'rosada', items: [
-      { clave: 'soporte', href: '/soporte', label: 'Panel de soporte', ver: !!(me?.es_admin || me?.es_auxiliar || administrativo) },
-      { clave: 'encargados', href: '/admin/encargados', label: 'Encargados', ver: !!(me?.es_admin || me?.es_auxiliar) },
-      { clave: 'admin', href: '/admin', label: 'Administración', ver: !!me?.es_admin },
-      { clave: 'respaldo', href: '/respaldo', label: 'Bitácora y respaldo', ver: !!me?.puede_respaldar },
-    ] },
-    { titulo: 'Mis grupos', tono: 'amarilla', items: [
-      { clave: 'students', href: '/?v=students', label: 'Estudiantes', ver: docente },
-      { clave: 'sections', href: '/?v=sections', label: 'Mis secciones', ver: docente },
-      { clave: 'traslados', href: '/?v=traslados', label: 'Mover estudiantes', ver: docente },
-    ] },
-    { titulo: 'Día a día', tono: 'blanca', items: [
-      { clave: 'home', href: '/', label: 'Inicio', ver: docente },
-      { clave: 'boletas', href: '/?v=boletas', label: 'Boletas ATO', ver: docente },
-      { clave: 'incidencias', href: '/incidencias', label: 'Incidencias', ver: docente },
-      { clave: 'asistencia', href: '/asistencia', label: 'Asistencia', badge: me?.avisos_asistencia, ver: docente },
-      { clave: 'buzon', href: '/buzon', label: 'Buzón con familias', badge: me?.buzon_no_leidos, ver: docente },
-    ] },
-  ];
-  const visibles = hojas.map(h => ({ ...h, items: h.items.filter(i => i.ver !== false) })).filter(h => h.items.length);
-  const actual = active === 'cuenta' ? 'Mi contraseña' : hojas.flatMap(h => h.items).find(i => i.clave === active)?.label ?? '';
-  const avisos = docente ? (me?.avisos_asistencia ?? 0) + (me?.buzon_no_leidos ?? 0) : 0;
+  const docente = me?.tipo_personal !== 'administrativo';
+  const inicio = active === 'home';
+  const colegio = modulosColegio(me);
+  const modulos = docente ? TARJETAS : TARJETAS.filter(t => t.clave === 'cuenta');
+  const actual = [...TARJETAS, ...colegio].find(m => m.clave === active)?.label ?? '';
+  const avisosDe = (c: Clave) => c === 'asistencia' ? me?.avisos_asistencia ?? 0 : c === 'buzon' ? me?.buzon_no_leidos ?? 0 : 0;
+  const avisos = docente ? avisosDe('asistencia') + avisosDe('buzon') : 0;
+  const enMas = modulos.some(m => m.clave === active);
   const cerrar = () => setAbierto(false);
 
-  return <div className="marco">
-    <header className="cabecera">
-      <Link href={administrativo ? '/soporte' : '/'} className="cabecera-marca" aria-label="SAAT, ir al inicio">SAAT</Link>
-      <span className="cabecera-colegio">{me?.colegio || 'Conectando…'}</span>
-      {active !== 'home' && <span className="cabecera-lugar">{actual}</span>}
-      {docente && active !== 'incidencias' && <Link className="cabecera-accion" href="/incidencias?nueva=1"><Plus size={17} aria-hidden="true" /> Incidencia</Link>}
-    </header>
+  const enBarra = ({ clave, href, label, icon: Icon }: Modulo, clase = '') => <Link key={clave} href={href} onClick={cerrar}
+    className={`barra-item ${clase}`} aria-current={active === clave ? 'page' : undefined}><Icon size={17} aria-hidden="true" /><span>{label}</span></Link>;
+  const fila = ({ clave, href, label, icon: Icon }: Modulo) => <Link key={clave} href={href} onClick={cerrar} className="mas-fila" aria-current={active === clave ? 'page' : undefined}>
+    <Icon size={17} aria-hidden="true" /> <span>{label}</span>{avisosDe(clave) > 0 && <b className="aviso-num">{avisosDe(clave)}</b>}</Link>;
 
-    <main className="content-wrap">{children}</main>
+  return <div className={`marco ${inicio ? 'marco-inicio' : ''}`}>
+    {!inicio && <header className="franja">
+      <Link href={docente ? '/' : '/soporte'} className="franja-marca" aria-label="SAAT, ir al inicio"><ShieldAlert size={20} aria-hidden="true" /> SAAT</Link>
+      <span className="franja-lugar">{actual}</span>
+      <span className="franja-colegio">{me?.colegio || 'Conectando…'}</span>
+    </header>}
+
+    <main className={inicio ? 'inicio' : 'content-wrap'}>{children}</main>
 
     {me?.es_admin && <AdminAtajos abierto={atajos} setAbierto={setAtajos} />}
 
-    <nav className={`talonario ${abierto ? 'abierto' : ''}`} aria-label="Menú principal" ref={barra}>
-      <div className="talonario-hojas" id="menu-principal" inert={!abierto}>
-        <div className="hoja hoja-cuenta">
-          <strong>{me?.nombre || 'Docente'}</strong>
-          <Link href="/cuenta" onClick={cerrar}>Mi contraseña</Link>
-          <form action="/auth/signout" method="post"><button type="submit"><LogOut size={16} aria-hidden="true" /> Salir</button></form>
+    <div className="muelle" ref={caja}>
+      {abierto && <div className="mas" id="menu-mas">
+        <div className="mas-grupos">
+          {/* En el inicio ya están a la vista como tarjetas. */}
+          {!inicio && <div><div className="mas-titulo">{docente ? 'Módulos' : 'Mi cuenta'}</div>{modulos.map(fila)}</div>}
+          {docente && colegio.length > 0 && <div className="mas-colegio"><div className="mas-titulo">Colegio</div>{colegio.map(fila)}</div>}
+          {me?.es_admin && <div><div className="mas-titulo">Administrador</div><button type="button" className="mas-fila" onClick={() => { cerrar(); setAtajos(true); }}><Zap size={17} aria-hidden="true" /> <span>Todos los atajos</span></button></div>}
         </div>
-        {visibles.map(h => <div key={h.titulo} className={`hoja hoja-${h.tono}`}>
-          <strong className="hoja-titulo">{h.titulo}</strong>
-          <div className="hoja-lista">
-            {h.items.map(i => <Link key={i.clave} href={i.href} onClick={cerrar} aria-current={active === i.clave ? 'page' : undefined}>
-              <span>{i.label}</span>{(i.badge ?? 0) > 0 && <b>{i.badge}</b>}
-            </Link>)}
-            {h.titulo === 'Colegio' && me?.es_admin && <button type="button" onClick={() => { cerrar(); setAtajos(true); }}><span>Atajos</span></button>}
-          </div>
-        </div>)}
-      </div>
-      <div className="talonario-barra">
-        {docente
-          ? <>{onNuevaBoleta
-              ? <button type="button" onClick={() => { cerrar(); onNuevaBoleta(); }}>Nueva boleta</button>
-              : <Link href="/?v=boletas&nueva=1">Nueva boleta</Link>}
-            <Link href="/asistencia" onClick={cerrar}>Pasar lista</Link></>
-          : <><Link href="/soporte" onClick={cerrar}>Soporte</Link>
-            {me?.es_auxiliar && <Link href="/admin/encargados" onClick={cerrar}>Encargados</Link>}</>}
-        <button type="button" ref={boton} className="talonario-menu" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-controls="menu-principal">
-          {abierto ? 'Cerrar' : 'Menú'}
-          {!abierto && avisos > 0 ? <b aria-label={`${avisos} avisos sin leer`}>{avisos}</b> : <ChevronUp size={18} aria-hidden="true" />}
+        <div className="mas-usuario"><span>{me?.nombre || 'Docente'}</span>
+          <form action="/auth/signout" method="post"><button type="submit"><LogOut size={16} aria-hidden="true" /> Cerrar sesión</button></form></div>
+      </div>}
+      <nav className="barra" ref={barra} aria-label="Menú principal">
+        {docente && <>
+          {enBarra(INICIO)}
+          {onNuevaBoleta
+            ? <button type="button" className="barra-item" onClick={() => { cerrar(); onNuevaBoleta(); }}><Plus size={17} aria-hidden="true" /><span>Nueva boleta</span></button>
+            : <Link className="barra-item" href="/?v=boletas&nueva=1"><Plus size={17} aria-hidden="true" /><span>Nueva boleta</span></Link>}
+          {active !== 'incidencias' && <Link className="barra-item" href="/incidencias?nueva=1"><Gavel size={17} aria-hidden="true" /><span>Nueva incidencia</span></Link>}
+        </>}
+        {colegio.map(m => enBarra(m, docente ? 'solo-ancho' : ''))}
+        <button type="button" ref={mas} className={`barra-item ${enMas ? 'actual' : ''}`} aria-expanded={abierto} aria-controls="menu-mas"
+          aria-label={`Más opciones${enMas ? `. Estás en ${actual}` : ''}${avisos ? `. ${avisos} avisos sin leer` : ''}`} onClick={() => setAbierto(a => !a)}>
+          <LayoutGrid size={17} aria-hidden="true" /><span>Más</span>{!inicio && avisos > 0 && <b className="aviso-num">{avisos}</b>}
         </button>
-      </div>
-    </nav>
+      </nav>
+    </div>
   </div>;
 }

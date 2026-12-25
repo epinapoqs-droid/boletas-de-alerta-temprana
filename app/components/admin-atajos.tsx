@@ -1,6 +1,6 @@
 'use client';
 
-// Ventana de «Atajos» solo para el administrador (se abre desde el menú, en la hoja «Colegio», o con Alt + A), con todos los atajos y rutas
+// Ventana de «Atajos» solo para el administrador (se abre desde el menú, en «Más», o con Alt + A), con todos los atajos y rutas
 // de la app (crear, día a día, grupos, administración y paneles de los servicios).
 // Solo navega: no cambia datos. Los permisos reales los siguen revisando el servidor y la base (RLS).
 // Teclado: Alt + A abre o cierra; Esc cierra.
