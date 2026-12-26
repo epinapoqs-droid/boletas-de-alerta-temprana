@@ -99,3 +99,27 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
 @media (prefers-reduced-motion:reduce){.tarjeta,.tarjeta img,.barra-item{transition:none}.tarjeta:hover,.tarjeta:active,.tarjeta:hover img{transform:none}}
 .barra .aviso-num,.mas .aviso-num{flex:none}
 .muelle{color-scheme:dark}
+
+/* Tutorial y accesos de ayuda */
+.franja-ayuda{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #3a93a8;border-radius:10px;color:#d4fbff;font-size:14px;font-weight:600;text-decoration:none}.franja-ayuda:hover{background:rgba(79,211,228,.16)}
+.inicio-titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.inicio-tutorial{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--neon-linea);border-radius:10px;background:var(--superficie);color:var(--neon);font-size:14px;font-weight:600;text-decoration:none}.inicio-tutorial:hover{border-color:#5fd0e0;box-shadow:0 0 16px rgba(79,211,228,.28)}
+.tutorial{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.tutorial-temas{display:grid;padding:8px}
+.tutorial-temas a{display:grid;gap:2px;padding:11px 12px;border-radius:9px;color:var(--ink);font-size:14px;line-height:1.35;text-decoration:none}.tutorial-temas a strong{font-size:15px;font-weight:600}.tutorial-temas a span{color:var(--muted)}
+.tutorial-temas a:hover{background:var(--claro-realce)}.tutorial-temas a[aria-current]{background:var(--activo);color:#fff}.tutorial-temas a[aria-current] span{color:#d9f1f7}
+.tutorial-tema{padding:22px 24px;font-size:16px;line-height:1.55}
+.tutorial-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 28px}
+.tutorial-cabeza>div{flex:1 1 280px}.tutorial-cabeza h2{margin:0 0 4px;font-size:25px;line-height:1.2;color:var(--claro-tinta);outline:0;scroll-margin-top:16px}.tutorial-cabeza p{margin:0 0 14px;color:var(--muted)}
+.tutorial-cabeza img{flex:0 1 330px;min-width:0;width:330px;max-width:100%;height:auto;aspect-ratio:9/4;object-fit:cover;border-radius:12px}
+.tutorial a.btn{text-decoration:none}
+.tutorial-tema section{max-width:720px;margin-top:22px}.tutorial-tema h3{margin:0 0 6px;font-size:17px;color:var(--claro-tinta)}.tutorial-tema section p{margin:0}
+.tutorial-tema ol{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:paso}
+.tutorial-tema li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;counter-increment:paso}
+.tutorial-tema li::before{content:counter(paso);display:grid;place-items:center;width:32px;height:32px;margin-top:-3px;border-radius:50%;background:#d7ecf1;color:#0f4c5e;font-weight:700}
+.tutorial-tema dl{margin:0}.tutorial-tema dl>div{display:grid;grid-template-columns:minmax(44px,max-content) minmax(0,1fr);gap:4px 16px;padding:9px 0;border-bottom:1px solid var(--line)}.tutorial-tema dl>div:last-child{border-bottom:0}
+.tutorial-tema dt{max-width:280px;font-weight:600;color:var(--claro-tinta)}.tutorial-tema dd{margin:0}
+.tutorial-pie{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+@media(max-width:900px){.tutorial{grid-template-columns:minmax(0,1fr)}.tutorial-temas{grid-template-columns:repeat(2,minmax(0,1fr))}.tutorial-temas a span{display:none}}
+@media(max-width:760px){.franja-ayuda{margin-left:auto}.franja-lugar{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.franja-marca,.franja-ayuda{flex:none}.franja{gap:6px 12px}.franja-lugar{padding-left:12px}.inicio-tutorial{width:100%;justify-content:center}
+  .tutorial-cabeza img{display:none}.tutorial-tema{padding:18px 16px}.tutorial-tema dl>div{grid-template-columns:minmax(0,1fr)}.tutorial-pie .btn{flex:1 1 100%}}

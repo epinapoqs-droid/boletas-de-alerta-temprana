@@ -1,10 +1,10 @@
 import {
-  ArrowLeftRight, BookOpen, ClipboardCheck, FileClock, Gavel, HeartHandshake, Home, KeyRound, LifeBuoy, Mail, ShieldAlert, UserCog, Users,
+  ArrowLeftRight, BookOpen, ClipboardCheck, FileClock, Gavel, HeartHandshake, Home, CircleHelp, KeyRound, LifeBuoy, Mail, ShieldAlert, UserCog, Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type Clave = 'home' | 'boletas' | 'incidencias' | 'asistencia' | 'buzon' | 'students' | 'sections' | 'traslados'
-  | 'encargados' | 'soporte' | 'admin' | 'respaldo' | 'cuenta';
+  | 'encargados' | 'soporte' | 'admin' | 'respaldo' | 'cuenta' | 'tutorial';
 export type Modulo = { clave: Clave; href: string; label: string; icon: LucideIcon };
 /** Tarjeta del inicio. El dibujo está en public/ilustraciones (proporción 9:4). */
 export type Tarjeta = Modulo & { dibujo: string; etiqueta: string };
@@ -21,6 +21,7 @@ export const TARJETAS: Tarjeta[] = [
   { clave: 'cuenta', href: '/cuenta', label: 'Mi cuenta', icon: KeyRound, dibujo: 'cuenta.svg', etiqueta: 'Contraseña' },
 ];
 
+export const TUTORIAL: Modulo = { clave: 'tutorial', href: '/tutorial', label: 'Tutorial', icon: CircleHelp };
 export const INICIO: Modulo = { clave: 'home', href: '/', label: 'Inicio', icon: Home };
 
 /** Módulos del personal de soporte y administración: van en la barra (en el celular, dentro de «Más»). */

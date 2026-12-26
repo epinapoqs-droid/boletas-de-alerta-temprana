@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
 import { TARJETAS } from '@/app/components/modulos';
-import { AlertTriangle, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
 import { ATO_DIMENSIONES, ATO_ESTADOS } from '@/lib/ato-alertas';
 import { createClient } from '@/lib/supabase/client';
 import { EMPTY_STUDENT, STUDENT_FIELDS } from '@/lib/student-fields';
@@ -253,7 +253,7 @@ function Inicio({nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{
       <div className="hero-colegio"><span>Tu colegio</span><strong>{colegio || 'Conectando…'}</strong><span>{cargando ? 'Cargando…' : `${secciones.length} ${secciones.length === 1 ? 'sección' : 'secciones'}${anio ? `, curso ${anio}` : ''}`}</span></div>
     </header>
     <div className="inicio-cuerpo">
-      <h2>¿Qué necesitas hacer?</h2><p className="inicio-guia">Elige una opción para abrirla.</p>
+      <div className="inicio-titulo"><div><h2>¿Qué necesitas hacer?</h2><p className="inicio-guia">Elige una opción para abrirla.</p></div><Link href="/tutorial" className="inicio-tutorial"><CircleHelp size={18} aria-hidden="true"/> ¿Cómo se usa? Ver el tutorial</Link></div>
       <section className="tarjetas" aria-label="Módulos">{TARJETAS.map(t => { const n = t.clave === 'asistencia' ? avisos.asistencia : t.clave === 'buzon' ? avisos.buzon : 0; return <Link key={t.clave} href={t.href} className="tarjeta">
         <span className="tarjeta-dibujo">
           {/* eslint-disable-next-line @next/next/no-img-element -- ya viene optimizada */}
