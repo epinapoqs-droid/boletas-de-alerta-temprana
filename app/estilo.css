@@ -159,6 +159,8 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
 .reg-pie{margin:-6px 20px 14px}.reg-nota{margin:14px 20px}.reg-hueco{flex:1}
 .reg-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px 18px;border-top:1px solid var(--line)}
 .reg-pasar{padding:18px 20px}.reg-pasar>p{max-width:70ch;margin:0 0 16px;color:#33495a;font-size:15px;line-height:1.5}.reg-pasar .asis-form{padding:0 0 16px}.reg-pasar .asis-form input,.reg-pasar .asis-form select{height:44px;padding:0 10px;border:1px solid #c3d3dd;border-radius:9px;background:#fff;color:var(--claro-tinta);font-size:15px}.reg-pasar .btn{height:44px}.reg-pasar .reg-nota{margin:0}
+.reg-pasar>.lec-horas{margin:-4px 0 16px}.lec-horas strong{color:var(--claro-tinta)}
+@media(max-width:480px){.reg-pasar .asis-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.reg-pasar .asis-form label:first-child,.reg-pasar .asis-form .btn{grid-column:1/-1}.reg-pasar .asis-form input,.reg-pasar .asis-form select{width:100%;min-width:0}.reg-pasar .asis-form .btn{justify-content:center}}
 .reg-pasar>.reg-colegio{margin-bottom:12px;color:var(--muted);font-size:14px}
 .reg-resumen-cabeza{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 20px;padding:14px 20px}.reg-resumen-cabeza p{flex:1 1 320px;max-width:85ch;margin:0;color:var(--muted);font-size:14px;line-height:1.5}
 @media(max-width:1100px){.reg-ancha{display:none}}

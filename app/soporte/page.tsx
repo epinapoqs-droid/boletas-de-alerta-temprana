@@ -334,7 +334,7 @@ function Listas({ secciones, ocupado, trabajo }: Ctx) {
           <div className="panel-head"><div><h2>{fechaLarga(detalle.fecha)} · {nombrePeriodo(detalle.periodo)} · {detalle.cantidad_lecciones} lección(es)</h2>
             <p>{detalle.seccion} · {detalle.materia} · {detalle.docente} · {detalle.estado === 'cerrada' ? 'Confirmada' : 'Sin confirmar'}. Solo lectura: pasar lista lo hace el docente.</p></div>
             <button className="btn secondary small-btn" onClick={() => setDetalle(null)}><X size={15}/> Cerrar vista</button></div>
-          <div className="table-wrap"><table className="asis-tabla"><thead><tr><th>ESTUDIANTE</th>{Array.from({ length: detalle.cantidad_lecciones }, (_, i) => <th key={i}>L{i + 1}</th>)}<th>RESUMEN</th><th/></tr></thead><tbody>
+          <div className="table-wrap"><table className="asis-tabla"><thead><tr><th>ESTUDIANTE</th>{Array.from({ length: detalle.cantidad_lecciones }, (_, i) => <th key={i}>L{(detalle.bloque_inicio ?? 1) + i}</th>)}<th>RESUMEN</th><th/></tr></thead><tbody>
             {detalle.estudiantes.map(e => <tr key={e.id}><td><strong>{e.nombre}</strong></td>
               {e.lecciones.map((x, i) => <td key={i}><span className={`asis-celda ${ESTADO_INFO[x].clase}`} title={ESTADO_INFO[x].nombre}>{letra(x)}</span></td>)}
               <td>{resumenLecciones(e.lecciones)}</td>

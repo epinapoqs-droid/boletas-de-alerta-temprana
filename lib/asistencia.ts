@@ -32,15 +32,6 @@ export function resumenLecciones(lecciones: Estado[]): string {
   return ESTADOS.filter(e => n[e]).map(e => e === 'PN' ? `${n[e]}P roja` : `${n[e]}${e}`).join(' + ') || '—';
 }
 
-// Lecciones que propone la pantalla al abrir una sesión (el docente lo puede cambiar).
-// Talleres y especialidades van en bloques de 6; las demás casi siempre en pares (horario 2026).
-// Unificada (Matemática 5 + 1 de fortalecimiento con el mismo docente) suma 6 por semana, pero no van seguidas.
-export function leccionesSugeridas(leccionesSemana: number | null | undefined, unificada = false): number {
-  if (!leccionesSemana || unificada) return 2;
-  if (leccionesSemana >= 6) return 6;
-  return leccionesSemana >= 2 ? 2 : 1;
-}
-
 export type Asignacion = {
   id: string; seccion_id: string; seccion: string; nivel: string; nivel_orden: number;
   materia_id: string; materia_codigo: string; materia: string; lecciones_semana: number | null;
@@ -66,14 +57,35 @@ export type MateriaSeccion = { materia_id: string; codigo: string; nombre: strin
 export const nombrePeriodo = (p: number | null | undefined) => p === 2 ? 'II Período' : p === 1 ? 'I Período' : 'Todo el año';
 
 export const hoyCR = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/Costa_Rica' }).slice(0, 10);
-export const horaCR = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/Costa_Rica' }).slice(11, 16);
 export const hhmm = (t: string) => t.slice(0, 5);
 export function fechaLarga(iso: string) {
   const [a, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d, 12)).toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
-// Bloque que está corriendo ahora (para proponerlo al abrir la sesión).
-export function bloqueActual(bloques: Bloque[]): number | null {
-  const h = horaCR();
-  return bloques.find(b => hhmm(b.hora_inicio) <= h && h < hhmm(b.hora_fin))?.numero ?? null;
+// La sesión guarda la primera lección del día (bloque_inicio) y cuántas seguidas son.
+export type Rango = { inicio: number; cantidad: number };
+// Lecciones que ya tienen lista en esa fecha.
+export function leccionesOcupadas(sesiones: Pick<SesionFila, 'fecha' | 'bloque_inicio' | 'cantidad_lecciones'>[], fecha: string): Set<number> {
+  const s = new Set<number>();
+  for (const x of sesiones) if (x.fecha === fecha && x.bloque_inicio) for (let i = 0; i < x.cantidad_lecciones; i++) s.add(x.bloque_inicio + i);
+  return s;
 }
+// Cuántas lecciones seguidas caben desde `inicio`: hasta el final del día o hasta la próxima ya registrada.
+export function maxLecciones(bloques: Bloque[], inicio: number, ocupadas: Set<number>): number {
+  let n = 0;
+  while (bloques.some(b => b.numero === inicio + n) && !ocupadas.has(inicio + n)) n++;
+  return n;
+}
+const aMinutos = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+// Horas de un tramo según el horario del colegio. Lo que queda libre entre una lección y la siguiente es receso;
+// desde 30 minutos, almuerzo. No cuentan como lección, pero sí corren la hora final.
+export function horarioDe(bloques: Bloque[], { inicio, cantidad }: Rango) {
+  const l = bloques.filter(b => b.numero >= inicio && b.numero < inicio + cantidad).sort((a, b) => a.numero - b.numero);
+  if (!l.length) return null;
+  const pausas = l.slice(1).map((b, i) => aMinutos(b.hora_inicio) - aMinutos(l[i].hora_fin)).filter(m => m > 0)
+    .map(minutos => ({ tipo: minutos >= 30 ? 'almuerzo' as const : 'receso' as const, minutos }));
+  return { desde: hhmm(l[0].hora_inicio), hasta: hhmm(l[l.length - 1].hora_fin), pausas };
+}
+// «3.ª», «5.ª a 7.ª».
+export const nombreRango = (inicio: number, cantidad: number) => cantidad > 1 ? `${inicio}.ª a ${inicio + cantidad - 1}.ª` : `${inicio}.ª`;
+export const contarLecciones = (n: number) => `${n} ${n === 1 ? 'lección' : 'lecciones'}`;

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { AlertTriangle, Bell, BookOpen, CalendarDays, Check, ChevronDown, CircleCheck, CircleX, ClipboardCheck, Clock, DoorOpen, FileCheck, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  ESTADO_INFO, bloqueActual, fechaLarga, hhmm, hoyCR, leccionesSugeridas, letra, siguiente,
+  ESTADO_INFO, contarLecciones, fechaLarga, horarioDe, hoyCR, leccionesOcupadas, letra, maxLecciones, nombreRango, siguiente,
   type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type EstudianteSesion, type MateriaSeccion, type ResumenFila, type SesionFila,
 } from '@/lib/asistencia';
 
@@ -71,7 +71,7 @@ export default function AsistenciaPage() {
   const [marcas, setMarcas] = useState<Record<string, Estado[]>>({});
   const [minutos, setMinutos] = useState<Record<string, (number | null)[]>>({});
   const [porLeccion, setPorLeccion] = useState<string[]>([]);
-  const [nueva, setNueva] = useState({ fecha: hoyCR(), bloque: '' as string, cantidad: 2 });
+  const [nueva, setNueva] = useState<{ fecha: string; inicio: number | null; cantidad: number }>({ fecha: hoyCR(), inicio: null, cantidad: 1 });
   const [agregar, setAgregar] = useState<{ seccion: string; materias: MateriaSeccion[] } | null>(null);
   const [grupo, setGrupo] = useState<{ estudiantes: { id: string; nombre: string; marcado: boolean }[] } | null>(null);
   // Período que se mira: 1, 2 o 0 = todo el año (solo en el resumen).
@@ -95,11 +95,17 @@ export default function AsistenciaPage() {
   }, [base.asignaciones]);
   const deLaSeccion = secciones.find(s => s.id === asig?.seccion_id)?.materias ?? [];
 
-  const proponer = (a: Asignacion, bloques: Bloque[]) => setNueva({ fecha: hoyCR(), bloque: String(bloqueActual(bloques) ?? ''), cantidad: leccionesSugeridas(a.lecciones_semana, a.unificada) });
+  // Para pasar lista: el docente dice en qué lección empezó y cuántas dio; las horas salen del horario del colegio.
+  const ocupadas = leccionesOcupadas(sesiones, nueva.fecha);
+  const hayHorario = base.bloques.length > 0;
+  const caben = nueva.inicio ? maxLecciones(base.bloques, nueva.inicio, ocupadas) : 0;
+  const rango = nueva.inicio && caben ? { inicio: nueva.inicio, cantidad: Math.min(nueva.cantidad, caben) } : null;
+  const horario = rango && horarioDe(base.bloques, rango);
+  const limpiarNueva = () => setNueva({ fecha: hoyCR(), inicio: null, cantidad: 1 });
   function aplicarBase(b: Base) {
     setBase(b); setCargando(false);
     const primera = b.asignaciones[0];
-    if (!b.asignaciones.some(a => a.id === asigId)) { setAsigId(primera?.id ?? ''); if (primera) proponer(primera, b.bloques); }
+    if (!b.asignaciones.some(a => a.id === asigId)) { setAsigId(primera?.id ?? ''); limpiarNueva(); }
     setPeriodoVista(prev => prev ?? primera?.periodo_actual ?? null);
   }
   function mostrar(d: DetalleSesion | null) {
@@ -153,7 +159,7 @@ export default function AsistenciaPage() {
   const puedoSalir = () => !cambiados.length || window.confirm(`Tienes ${cambiados.length} cambio(s) sin guardar en esta lista. ¿Salir sin guardarlos?`);
   function elegirAsignacion(a: Asignacion) {
     if (a.id === asigId || !puedoSalir()) return;
-    setAsigId(a.id); setPeriodoVista(a.periodo_actual); proponer(a, base.bloques);
+    setAsigId(a.id); setPeriodoVista(a.periodo_actual); limpiarNueva();
     if (!a.mia && vista === 'pasar') setVista('asistencia');
   }
   function elegirPeriodo(p: number) { if (p !== periodoVista && puedoSalir()) setPeriodoVista(p); }
@@ -236,7 +242,7 @@ export default function AsistenciaPage() {
         <label className="reg-sesiones"><CalendarDays size={18} aria-hidden="true"/><span>N.º de sesiones: <b>{trayendo ? '…' : delPeriodo.length}</b></span>
           <select aria-label="Elegir sesión" value={detalle?.id ?? ''} disabled={!!ocupado || trayendo || !delPeriodo.length} onChange={e => verSesion(e.target.value)}>
             {!detalle && <option value="">Sin sesiones</option>}
-            {delPeriodo.map(s => <option key={s.id} value={s.id}>{fechaLarga(s.fecha)} · {s.estado === 'cerrada' ? 'confirmada' : 'sin confirmar'}{s.bloque_inicio ? ` · bloque ${s.bloque_inicio}` : ''} · {s.cantidad_lecciones} lecc.{s.estado === 'cerrada' ? ` · ${s.ausentes} ausente(s)` : ''}</option>)}</select></label>
+            {delPeriodo.map(s => <option key={s.id} value={s.id}>{fechaLarga(s.fecha)} · {s.estado === 'cerrada' ? 'confirmada' : 'sin confirmar'}{s.bloque_inicio ? ` · lección ${nombreRango(s.bloque_inicio, s.cantidad_lecciones)}` : ` · ${contarLecciones(s.cantidad_lecciones)}`}{s.estado === 'cerrada' ? ` · ${s.ausentes} ausente(s)` : ''}</option>)}</select></label>
         {asig.mia && <button className="btn secondary" disabled={!!ocupado} onClick={abrirGrupo}><Users size={17}/> Grupo dividido{asig.grupo_dividido ? `: ${asig.en_grupo}` : ''}</button>}
       </div>}</div>
 
@@ -289,19 +295,19 @@ export default function AsistenciaPage() {
         {vista === 'asistencia' && !trayendo && detalle && <>
           {detalle.motivo_reapertura && detalle.estado !== 'cerrada' && <div className="asis-nota reg-nota"><RotateCcw size={15}/> Reabierta. Motivo: {detalle.motivo_reapertura}</div>}
           {detalle.boletas_automaticas.length > 0 && <div className="asis-ato reg-nota"><ShieldAlert size={16}/><div>{detalle.boletas_automaticas.map((b, i) => <div key={i}><strong>{b.estudiante}</strong>: {b.accion === 'creada' ? 'se activó la boleta ATO' : 'se agregó el indicador 7 a su boleta'} (ausente {b.fechas.map(fechaLarga).join(', ')}).</div>)}</div></div>}
-          <div className="table-wrap"><table className="reg-tabla"><thead><tr><th>Estudiante</th><th className="reg-ancha">Fecha</th><th className="reg-ancha">Período</th><th className="reg-ancha">Bloque</th><th className="reg-ancha">Lecciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+          <div className="table-wrap"><table className="reg-tabla"><thead><tr><th>Estudiante</th><th className="reg-ancha">Fecha</th><th className="reg-ancha">Período</th><th className="reg-ancha">Lecciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
             {detalle.estudiantes.map(e => { const l = marcas[e.id] ?? e.lecciones; const mixto = new Set(l).size > 1; const abierto = porLeccion.includes(e.id);
               const conAI = e.lecciones.includes('AI') && !cambiados.includes(e);
               const propia = conAI && detalle.puedo_justificar_propio, oficial = conAI && detalle.puedo_justificar, puedeReabrir = detalle.estado === 'cerrada' && detalle.puedo_reabrir;
               return <tr key={e.id} className={cambiados.includes(e) ? 'reg-cambiado' : undefined}>
                 <td><strong>{e.nombre}</strong>{e.agregado && <span className="chip-admin">agregado</span>}</td>
-                <td className="reg-ancha">{fechaLarga(detalle.fecha)}</td><td className="reg-ancha">{detalle.periodo}</td><td className="reg-ancha">{detalle.bloque_inicio ?? '—'}</td><td className="reg-ancha">{detalle.cantidad_lecciones}</td>
+                <td className="reg-ancha">{fechaLarga(detalle.fecha)}</td><td className="reg-ancha">{detalle.periodo}</td><td className="reg-ancha">{detalle.bloque_inicio ? nombreRango(detalle.bloque_inicio, detalle.cantidad_lecciones) : detalle.cantidad_lecciones}</td>
                 <td><div className="reg-estado">
                   {mixto || abierto
-                    ? l.map((x, i) => <button key={i} className={`asis-celda ${ESTADO_INFO[x].clase}`} disabled={!editable} title={`Lección ${i + 1}: ${ESTADO_INFO[x].nombre}`} aria-label={`${e.nombre}, lección ${i + 1}: ${ESTADO_INFO[x].nombre}`} onClick={() => marcar(e.id, i)}><small>L{i + 1}</small> {letra(x)}</button>)
+                    ? l.map((x, i) => <button key={i} className={`asis-celda ${ESTADO_INFO[x].clase}`} disabled={!editable} title={`Lección ${(detalle.bloque_inicio ?? 1) + i}: ${ESTADO_INFO[x].nombre}`} aria-label={`${e.nombre}, lección ${(detalle.bloque_inicio ?? 1) + i}: ${ESTADO_INFO[x].nombre}`} onClick={() => marcar(e.id, i)}><small>L{(detalle.bloque_inicio ?? 1) + i}</small> {letra(x)}</button>)
                     : <Pastilla estado={l[0] ?? 'P'}/>}
                   {l.map((x, i) => x !== 'T' ? null : editable
-                    ? <label key={`m${i}`} className="reg-min">{l.length > 1 ? `L${i + 1} ` : ''}<input type="number" min={1} max={120} placeholder="min" aria-label={`Minutos tarde de ${e.nombre}, lección ${i + 1}`} value={minutos[e.id]?.[i] ?? ''} onChange={ev => setMinutos(m => { const v = [...(m[e.id] ?? [])]; v[i] = ev.target.value ? Number(ev.target.value) : null; return { ...m, [e.id]: v }; })}/></label>
+                    ? <label key={`m${i}`} className="reg-min">{l.length > 1 ? `L${(detalle.bloque_inicio ?? 1) + i} ` : ''}<input type="number" min={1} max={120} placeholder="min" aria-label={`Minutos tarde de ${e.nombre}, lección ${(detalle.bloque_inicio ?? 1) + i}`} value={minutos[e.id]?.[i] ?? ''} onChange={ev => setMinutos(m => { const v = [...(m[e.id] ?? [])]; v[i] = ev.target.value ? Number(ev.target.value) : null; return { ...m, [e.id]: v }; })}/></label>
                     : minutos[e.id]?.[i] ? <span key={`m${i}`} className="field-hint">{minutos[e.id][i]} min</span> : null)}
                   {e.justif_propia && conAI && <span className="asis-jp" title={`En tu registro: ${e.justif_propia}`}>Justificada en mi registro</span>}</div></td>
                 <td>{editable || propia || oficial || puedeReabrir ? <span className="reg-cambiar"><select aria-label={`Cambiar la asistencia de ${e.nombre}`} value="" disabled={!!ocupado} onChange={ev => cambiar(e, ev.target.value)}>
@@ -347,14 +353,21 @@ export default function AsistenciaPage() {
           <p>Todos empiezan presentes{asig.grupo_dividido ? ' (solo tu grupo)' : ''}: después marcas tardías, ausencias y escapadas, y confirmas. Con 3 ausencias seguidas en la materia se activa la boleta ATO.</p>
           <div className="asis-form">
             <label>Fecha<input type="date" value={nueva.fecha} max={hoyCR()} onChange={e => setNueva(n => ({ ...n, fecha: e.target.value }))}/></label>
-            <label>Bloque<select value={nueva.bloque} onChange={e => setNueva(n => ({ ...n, bloque: e.target.value }))}><option value="">Sin bloque</option>
-              {base.bloques.map(b => <option key={b.numero} value={b.numero}>{b.numero} · {hhmm(b.hora_inicio)}–{hhmm(b.hora_fin)}</option>)}</select></label>
-            <label>Lecciones<input type="number" min={1} max={12} value={nueva.cantidad} onChange={e => setNueva(n => ({ ...n, cantidad: Number(e.target.value) || 1 }))}/></label>
-            <button className="btn primary" disabled={!!ocupado} onClick={() => { if (!puedoSalir()) return; void trabajo('abrir', async () => {
-              const id = await rpc<string>('abrir_sesion', { p_asignacion: asig.id, p_fecha: nueva.fecha, p_bloque: nueva.bloque ? Number(nueva.bloque) : null, p_cantidad: nueva.cantidad });
+            {!hayHorario && <label>Cantidad de lecciones<input type="number" min={1} max={12} value={nueva.cantidad} onChange={e => setNueva(n => ({ ...n, cantidad: Number(e.target.value) || 1 }))}/></label>}
+            {hayHorario && <><label>Lección n.º<select value={rango?.inicio ?? ''} disabled={!!ocupado || trayendo} onChange={e => setNueva(n => ({ ...n, inicio: Number(e.target.value) || null }))}>
+              <option value="" disabled>Elige</option>
+              {base.bloques.map(b => <option key={b.numero} value={b.numero} disabled={ocupadas.has(b.numero)}>{b.numero}{ocupadas.has(b.numero) ? ' (ya registrada)' : ''}</option>)}</select></label>
+            <label>Cantidad de lecciones<select value={rango?.cantidad ?? 1} disabled={!!ocupado || trayendo || !rango} onChange={e => setNueva(n => ({ ...n, cantidad: Number(e.target.value) }))}>
+              {Array.from({ length: Math.max(caben, 1) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label></>}
+            <button className="btn primary" disabled={!!ocupado || trayendo || (hayHorario && !rango)} onClick={() => { if (!puedoSalir()) return; void trabajo('abrir', async () => {
+              const id = await rpc<string>('abrir_sesion', { p_asignacion: asig.id, p_fecha: nueva.fecha, p_bloque: rango?.inicio ?? null, p_cantidad: rango?.cantidad ?? nueva.cantidad });
+              limpiarNueva();
               if (periodoVista !== asig.periodo_actual) { preferida.current = id; setPeriodoVista(asig.periodo_actual); aplicarBase(await cargarBase(todas)); } else await refrescar(id);
               setVista('asistencia'); return 'Lista abierta: todos están presentes. Marca las excepciones y confirma.';
             }); }}><ClipboardCheck size={16}/> {ocupado === 'abrir' ? 'Abriendo…' : 'Pasar lista'}</button></div>
+          {hayHorario && <p className="lec-horas" aria-live="polite">{rango && horario
+            ? <><strong>{horario.desde} a {horario.hasta}</strong> · {rango.cantidad > 1 ? 'lecciones' : 'lección'} {nombreRango(rango.inicio, rango.cantidad)}{horario.pausas.length > 0 && ` · incluye ${horario.pausas.map(p => `${p.tipo} de ${p.minutos} min`).join(', ')}`}</>
+            : 'Elige en qué lección empezaste; la hora sale sola.'}</p>}
           <p className="reg-colegio">La sesión queda en el <strong>{periodo(asig.periodo_actual)}</strong>, el período actual del colegio.
             {base.lleva && ([1, 2] as const).filter(p => p !== asig.periodo_actual).map(p => <button key={p} className="text-button" disabled={!!ocupado}
               onClick={() => { if (!puedoSalir() || !window.confirm(`¿Pasar TODO el colegio al ${periodo(p)}? Las sesiones nuevas de todos los docentes quedarán en ese período.`)) return;
