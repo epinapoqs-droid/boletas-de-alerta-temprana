@@ -20,4 +20,6 @@ Decisión de Carlos (25/12/2026): que SAAT siga el diseño del Registro. Reempla
 
 **Tutorial** (`/tutorial`): una línea con lo que va primero y lo que depende de eso, no un manual. Para docentes: sección, materia, estudiantes, pasar lista, encargado, mensaje. Para soporte: además, «Preparar el colegio». Los pasos y su estado real están en `app/tutorial/pasos.ts`. En el inicio, `para-empezar.tsx` muestra el paso que sigue hasta que el docente pasa su primera lista.
 
+**Registro de asistencia** (26/12/2026, según la imagen de Carlos): secciones a la izquierda; a la derecha «Asistencia», «Pasar lista» y «Resumen REAC» sobre la misma hoja; arriba, período, sesiones y grupo dividido. En la tabla, el estado se lee en una pastilla y se cambia con «Cambiar»; abajo, los totales. Estilos `reg-*` en `app/estilo.css`.
+
 **No hacer:** repetir en «Más» lo que en el inicio ya está como tarjeta; poner tablas sobre fondo oscuro; inventar cifras en el resumen.

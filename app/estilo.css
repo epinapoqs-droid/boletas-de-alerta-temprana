@@ -125,3 +125,53 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
 @media(max-width:760px){.franja-ayuda{margin-left:auto}.franja-lugar{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.franja-marca,.franja-ayuda{flex:none}.franja{gap:6px 12px}.franja-lugar{padding-left:12px}.inicio-tutorial{width:100%;justify-content:center}
   .linea-paso{grid-template-columns:36px minmax(0,1fr);gap:12px}.linea-punto{width:36px;height:36px;font-size:15px}.linea-paso:not(:last-child)::before{left:16px;top:36px}.linea-caja{padding:13px 14px}.linea .btn{width:100%}
   .empezar{padding:14px 16px}.empezar ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.empezar-ir{flex:1}.empezar-botones{width:100%}.empezar-botones>*{justify-content:center}}
+
+/* Registro de asistencia: secciones a la izquierda, hoja con la tabla a la derecha */
+.reg-cabeza{align-items:center}.reg-controles{display:flex;align-items:center;gap:10px}.reg-controles .btn,.reg-tabs .btn{min-height:46px;font-size:15px}
+.reg-periodos{display:flex;gap:6px}
+.reg-sesiones{position:relative;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 14px;border:1px solid #c3d3dd;border-radius:9px;background:#fff;color:var(--claro-tinta);font-size:15px;font-weight:600}
+.reg-sesiones select{max-width:190px;height:44px;border:0;background:transparent;color:var(--activo-fuerte);font-size:14px;font-weight:600;text-overflow:ellipsis}
+.reg-sesiones:focus-within,.reg-cambiar:focus-within{outline:3px solid #4fb9cb;outline-offset:1px}.reg-sesiones select:focus,.reg-cambiar select:focus{outline:0}
+.reg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.reg-secciones{padding:18px 16px}.reg-secciones h2{margin:0 0 12px;font-size:19px;color:var(--claro-tinta)}
+.reg-lista{display:grid;gap:10px;max-height:62vh;overflow-y:auto;padding:3px}
+.reg-lista button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;padding:0 16px;border:1px solid #cfdde5;border-radius:10px;background:#f4f8fa;color:var(--claro-tinta);font-size:17px;text-align:left}
+.reg-lista button:hover{background:var(--claro-realce)}.reg-lista button[aria-current]{border-color:var(--activo);background:var(--activo);color:#fff}
+.reg-pend{padding:2px 8px;border-radius:999px;background:#fdecc8;color:#7a4a00;font-size:12px;font-weight:700}
+.reg-ver{display:flex;margin-bottom:12px;padding:3px;border-radius:10px;background:#e6eef2}.reg-ver button{flex:1;min-height:38px;border:0;border-radius:8px;background:transparent;color:#3f5768;font-size:13px;font-weight:600}.reg-ver button[aria-pressed=true]{background:#fff;color:var(--activo-fuerte);box-shadow:0 1px 3px rgba(12,33,54,.18)}
+.reg-agregar{width:100%;margin-top:12px;justify-content:center}
+.reg-hoja{overflow:hidden}.reg-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.reg-titulo{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 20px;padding:14px 20px;background:#f1f7f9}
+.reg-titulo h2{margin:0;font-size:21px;color:var(--claro-tinta)}.reg-titulo p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.reg-fecha{display:flex;align-items:center;gap:10px}.reg-fecha strong{font-size:19px;color:var(--claro-tinta)}.reg-fecha .status-pill{padding:6px 12px;font-size:13px;font-weight:700}.reg-fecha .status-green{background:#dff5e8;color:#0c5f3c}.reg-fecha .status-blue,.reg-fecha .status-amber{background:#fdecc8;color:#7a4a00}
+.reg-materias{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 14px;background:#f1f7f9}.reg-materias button{min-height:40px;padding:0 14px;border:1px solid #c3d3dd;border-radius:999px;background:#fff;color:var(--claro-tinta);font-size:14px;font-weight:600}.reg-materias button[aria-pressed=true]{border-color:var(--activo);background:#d7ecf1;color:var(--activo-fuerte)}
+.reg-materias select,.reg-select{height:42px;max-width:100%;padding:0 10px;border:1px solid #c3d3dd;border-radius:9px;background:#fff;color:var(--claro-tinta);font-size:14px}
+.reg-tabla{font-size:15px}.reg-tabla th{padding:12px 14px;border-top:1px solid #c6dbe3;background:#dcebf0;color:var(--claro-tinta);font-size:14px;font-weight:700;letter-spacing:0;text-align:center;text-transform:none}
+.reg-tabla td{padding:9px 14px;border-bottom:1px solid var(--line);color:#33495a;font-size:15px;text-align:center}.reg-tabla th:first-child,.reg-tabla td:first-child{padding-left:20px;text-align:left}.reg-tabla td strong{color:var(--claro-tinta);font-size:15px;font-weight:600}
+.reg-cambiado td:first-child{box-shadow:inset 4px 0 #e0a028}
+.reg-estado{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}.reg-estado .asis-celda{min-height:38px}.reg-estado small{font-size:11px;font-weight:600}
+.reg-pastilla{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+.reg-pastilla.asis-p,.reg-totales .asis-p{background:#dff5e8;color:#0c5f3c}.reg-pastilla.asis-t,.reg-totales .asis-t{background:#fdf0cf;color:#7a4a00}.reg-pastilla.asis-ai,.reg-totales .asis-ai{background:#fde2e2;color:#a01616}.reg-pastilla.asis-j,.reg-totales .asis-j{background:#e2ebfd;color:#1d3fa8}.reg-pastilla.asis-e,.reg-totales .asis-e{background:#ece4fb;color:#5423a8}
+.reg-min{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.reg-min input{width:62px;height:36px;padding:0 6px;border:1px solid #c3d3dd;border-radius:8px;font-size:14px}
+.reg-cambiar{position:relative;display:inline-flex;align-items:center;border:1px solid #c3d3dd;border-radius:10px;background:#fff;color:var(--claro-tinta)}.reg-cambiar:hover{background:var(--claro-realce)}
+.reg-cambiar select{width:118px;height:40px;padding:0 30px 0 14px;border:0;background:transparent;color:inherit;font-size:14px;font-weight:600;appearance:none;cursor:pointer}.reg-cambiar svg{position:absolute;right:11px;pointer-events:none}
+.reg-totales{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:16px 20px}.reg-totales>div{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 16px;border-radius:12px;font-size:15px}.reg-t-total{background:#dcebf0;color:var(--activo-fuerte)}
+.reg-pie{margin:-6px 20px 14px}.reg-nota{margin:14px 20px}.reg-hueco{flex:1}
+.reg-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px 18px;border-top:1px solid var(--line)}
+.reg-pasar{padding:18px 20px}.reg-pasar>p{max-width:70ch;margin:0 0 16px;color:#33495a;font-size:15px;line-height:1.5}.reg-pasar .asis-form{padding:0 0 16px}.reg-pasar .asis-form input,.reg-pasar .asis-form select{height:44px;padding:0 10px;border:1px solid #c3d3dd;border-radius:9px;background:#fff;color:var(--claro-tinta);font-size:15px}.reg-pasar .btn{height:44px}.reg-pasar .reg-nota{margin:0}
+.reg-pasar>.reg-colegio{margin-bottom:12px;color:var(--muted);font-size:14px}
+.reg-resumen-cabeza{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 20px;padding:14px 20px}.reg-resumen-cabeza p{flex:1 1 320px;max-width:85ch;margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+@media(max-width:1100px){.reg-ancha{display:none}}
+@media(max-width:1050px){.reg{grid-template-columns:170px minmax(0,1fr)}}
+@media(max-width:900px){
+  .reg{grid-template-columns:minmax(0,1fr)}.reg-secciones{padding:12px 14px}.reg-secciones h2{margin-bottom:8px;font-size:16px}
+  .reg-lista{display:flex;max-height:none;overflow:auto hidden}.reg-lista button{flex:none;min-height:46px}.reg-pend span{display:none}.reg-agregar{width:auto}
+}
+@media(max-width:760px){
+  .reg-controles,.reg-sesiones{width:100%}.reg-periodos{flex:1 1 100%}.reg-periodos .btn{flex:1}.reg-sesiones select{flex:1;min-width:0;max-width:none}
+  .reg-tabs{padding:10px;gap:6px}.reg-tabs .btn{flex:1 1 auto;justify-content:center;padding-inline:8px;font-size:14px}
+  .reg-titulo,.reg-materias{padding-inline:14px}
+  .reg-tabla td,.reg-tabla th{padding-inline:6px}.reg-tabla th:first-child,.reg-tabla td:first-child{padding-left:14px;white-space:normal}
+  .reg-pastilla{padding:0 10px;font-size:13px}.reg-cambiar select{width:98px;padding:0 24px 0 9px}.reg-cambiar svg{right:7px}.reg-estado{max-width:150px;margin:auto}
+  .reg-totales{grid-template-columns:1fr 1fr;padding:14px}.reg-totales>div{min-height:46px;padding:0 10px;font-size:14px}.reg-hueco{display:none}.reg-acciones{padding:14px}.reg-acciones>*{flex:1 1 140px;justify-content:center}
+}

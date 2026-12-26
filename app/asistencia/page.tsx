@@ -1,17 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShell from '@/app/components/app-shell';
 import Link from 'next/link';
-import { AlertTriangle, Bell, BookOpen, Check, ClipboardCheck, History, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, BookOpen, CalendarDays, Check, ChevronDown, CircleCheck, CircleX, ClipboardCheck, Clock, DoorOpen, FileCheck, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  ESTADO_INFO, bloqueActual, fechaLarga, hhmm, hoyCR, leccionesSugeridas, letra, nombrePeriodo, resumenLecciones, siguiente,
-  type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type MateriaSeccion, type ResumenFila, type SesionFila,
+  ESTADO_INFO, bloqueActual, fechaLarga, hhmm, hoyCR, leccionesSugeridas, letra, siguiente,
+  type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type EstudianteSesion, type MateriaSeccion, type ResumenFila, type SesionFila,
 } from '@/lib/asistencia';
 
 type SeccionMia = { id: string; nombre: string; nivel: string; mia: boolean };
-type Vista = 'lista' | 'sesiones' | 'resumen';
+type Vista = 'asistencia' | 'pasar' | 'resumen';
 type Base = { asignaciones: Asignacion[]; avisos: Aviso[]; bloques: Bloque[]; secciones: SeccionMia[]; lleva: boolean };
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -37,7 +37,25 @@ async function cargarBase(todas = false): Promise<Base> {
 }
 const mensaje = (e: unknown) => e instanceof Error ? e.message : 'Ocurrió un error.';
 
-// Registro de asistencia por docente: sus materias, pasar lista por sesión y resumen REAC.
+const traerDetalle = (id: string) => rpc<DetalleSesion>('detalle_sesion', { p_sesion: id });
+async function traerMateria(asignacion: string, periodo: number | null) {
+  const [s, r] = await Promise.all([rpc<SesionFila[]>('sesiones_de', { p_asignacion: asignacion }), rpc<ResumenFila[]>('resumen_asistencia', { p_asignacion: asignacion, p_periodo: periodo || null })]);
+  return { s, r };
+}
+const periodo = (p: number | null) => p ? `Período ${p}` : 'año';
+
+// Cómo se lee cada estado en la tabla, en «Cambiar» y en los totales.
+const CORTO: Record<Estado, string> = { P: 'Presente', PN: 'Presente, no trabajó', T: 'Tardía', AI: 'Ausente', J: 'Justificada', E: 'Escapada' };
+const PLURAL: Record<Estado, string> = { P: 'Presentes', PN: 'No trabajaron', T: 'Tardías', AI: 'Ausentes', J: 'Justificadas', E: 'Escapadas' };
+const ICONO: Record<Estado, typeof Check> = { P: CircleCheck, PN: CircleCheck, T: Clock, AI: CircleX, J: FileCheck, E: DoorOpen };
+const principal = (l: Estado[]): Estado => (['E', 'AI', 'J', 'T', 'PN'] as Estado[]).find(x => l.includes(x)) ?? 'P';
+function Pastilla({ estado }: { estado: Estado }) {
+  const I = ICONO[estado];
+  return <span className={`reg-pastilla ${ESTADO_INFO[estado].clase}`}><I size={17} aria-hidden="true"/> {CORTO[estado]}</span>;
+}
+
+// Registro de asistencia: a la izquierda las secciones; a la derecha la sesión con el estado de cada estudiante.
+// «Asistencia» muestra y corrige una sesión, «Pasar lista» abre una nueva y «Resumen REAC» suma el período.
 // Al confirmar una sesión, la base revisa las 3 ausencias seguidas y activa la boleta ATO sola.
 export default function AsistenciaPage() {
   const [base, setBase] = useState<Base>({ asignaciones: [], avisos: [], bloques: [], secciones: [], lleva: false });
@@ -46,47 +64,102 @@ export default function AsistenciaPage() {
   const [error, setError] = useState(''); const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState('');
   const [asigId, setAsigId] = useState('');
-  const [vista, setVista] = useState<Vista>('lista');
+  const [vista, setVista] = useState<Vista>('asistencia');
   const [sesiones, setSesiones] = useState<SesionFila[]>([]);
   const [resumen, setResumen] = useState<ResumenFila[]>([]);
   const [detalle, setDetalle] = useState<DetalleSesion | null>(null);
   const [marcas, setMarcas] = useState<Record<string, Estado[]>>({});
   const [minutos, setMinutos] = useState<Record<string, (number | null)[]>>({});
+  const [porLeccion, setPorLeccion] = useState<string[]>([]);
   const [nueva, setNueva] = useState({ fecha: hoyCR(), bloque: '' as string, cantidad: 2 });
   const [agregar, setAgregar] = useState<{ seccion: string; materias: MateriaSeccion[] } | null>(null);
   const [grupo, setGrupo] = useState<{ estudiantes: { id: string; nombre: string; marcado: boolean }[] } | null>(null);
-  // Período que se mira en el resumen: el actual de la materia, o 0 = todo el año.
+  // Período que se mira: 1, 2 o 0 = todo el año (solo en el resumen).
   const [periodoVista, setPeriodoVista] = useState<number | null>(null);
+  // Qué materia y período ya están en pantalla (mientras no coincida, se está cargando).
+  const [listo, setListo] = useState('');
+  // Sesión recién abierta que debe quedar elegida al recargar.
+  const preferida = useRef('');
 
   const asig = base.asignaciones.find(a => a.id === asigId) ?? null;
-  // Columna «P roja»: si hay FAE de otro docente, o si quedó alguna marcada de cuando lo había.
+  const clave = `${asigId}|${periodoVista ?? ''}`;
+  const trayendo = !!asigId && listo !== clave;
   const verProja = !!asig && (!!asig.apoyos || asig.es_apoyo || resumen.some(r => r.sin_trabajar > 0));
   const noLeidos = base.avisos.filter(a => !a.leido);
+  const delPeriodo = sesiones.filter(s => !periodoVista || s.periodo === periodoVista);
+  const sinConfirmar = sesiones.filter(s => s.estado !== 'cerrada');
+  const secciones = useMemo(() => {
+    const m = new Map<string, { id: string; nombre: string; materias: Asignacion[] }>();
+    for (const a of base.asignaciones) { const s = m.get(a.seccion_id); if (s) s.materias.push(a); else m.set(a.seccion_id, { id: a.seccion_id, nombre: a.seccion, materias: [a] }); }
+    return [...m.values()];
+  }, [base.asignaciones]);
+  const deLaSeccion = secciones.find(s => s.id === asig?.seccion_id)?.materias ?? [];
 
+  const proponer = (a: Asignacion, bloques: Bloque[]) => setNueva({ fecha: hoyCR(), bloque: String(bloqueActual(bloques) ?? ''), cantidad: leccionesSugeridas(a.lecciones_semana, a.unificada) });
   function aplicarBase(b: Base) {
     setBase(b); setCargando(false);
-    setAsigId(prev => prev && b.asignaciones.some(a => a.id === prev) ? prev : (b.asignaciones[0]?.id ?? ''));
-    setPeriodoVista(prev => prev ?? b.asignaciones[0]?.periodo_actual ?? null);
+    const primera = b.asignaciones[0];
+    if (!b.asignaciones.some(a => a.id === asigId)) { setAsigId(primera?.id ?? ''); if (primera) proponer(primera, b.bloques); }
+    setPeriodoVista(prev => prev ?? primera?.periodo_actual ?? null);
+  }
+  function mostrar(d: DetalleSesion | null) {
+    setDetalle(d); setPorLeccion([]);
+    setMarcas(Object.fromEntries((d?.estudiantes ?? []).map(e => [e.id, [...e.lecciones]])));
+    setMinutos(Object.fromEntries((d?.estudiantes ?? []).map(e => [e.id, [...e.minutos]])));
   }
   useEffect(() => {
     let vivo = true;
     cargarBase().then(b => { if (vivo) aplicarBase(b); }).catch(e => { if (vivo) { setError(mensaje(e)); setCargando(false); } });
     return () => { vivo = false; };
+    // Solo la primera carga; después recarga `refrescar`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Al cambiar de materia: sus sesiones y su resumen.
+  // Al cambiar de materia o de período: sus sesiones, su resumen y una sesión a la vista
+  // (la recién abierta; si no, la que falta confirmar; si no, la última).
   useEffect(() => {
     if (!asigId) return;
     let vivo = true;
-    Promise.all([rpc<SesionFila[]>('sesiones_de', { p_asignacion: asigId }), rpc<ResumenFila[]>('resumen_asistencia', { p_asignacion: asigId, p_periodo: periodoVista || null })])
-      .then(([s, r]) => { if (vivo) { setSesiones(s); setResumen(r); } })
-      .catch(e => { if (vivo) setError(mensaje(e)); });
+    traerMateria(asigId, periodoVista).then(async ({ s, r }) => {
+      const lista = s.filter(x => !periodoVista || x.periodo === periodoVista);
+      const elegida = lista.find(x => x.id === preferida.current) ?? lista.find(x => x.estado !== 'cerrada') ?? lista[0];
+      const d = elegida ? await traerDetalle(elegida.id) : null;
+      if (!vivo) return;
+      preferida.current = '';
+      setSesiones(s); setResumen(r); mostrar(d); setListo(`${asigId}|${periodoVista ?? ''}`);
+    }).catch(e => { if (vivo) { setError(mensaje(e)); setSesiones([]); setResumen([]); mostrar(null); setListo(`${asigId}|${periodoVista ?? ''}`); } });
     return () => { vivo = false; };
   }, [asigId, periodoVista]);
 
+  // El aviso verde se quita solo: queda encima de los controles de arriba.
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(''), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  const editable = !!detalle && detalle.puedo_editar && detalle.estado !== 'cerrada';
+  const cambiados = useMemo(() => !detalle ? [] : detalle.estudiantes.filter(e =>
+    (marcas[e.id] ?? []).join() !== e.lecciones.join() || (minutos[e.id] ?? []).join() !== e.minutos.join()), [detalle, marcas, minutos]);
+  // Cada estudiante cuenta una vez, por su marca más importante.
+  const totales = useMemo(() => {
+    const c = { P: 0, PN: 0, T: 0, AI: 0, J: 0, E: 0 } as Record<Estado, number>;
+    for (const l of Object.values(marcas)) c[principal(l)]++;
+    return c;
+  }, [marcas]);
+  const hayMixtos = Object.values(marcas).some(l => new Set(l).size > 1);
+
+  // Antes de salir de una sesión con marcas sin guardar.
+  const puedoSalir = () => !cambiados.length || window.confirm(`Tienes ${cambiados.length} cambio(s) sin guardar en esta lista. ¿Salir sin guardarlos?`);
   function elegirAsignacion(a: Asignacion) {
-    setAsigId(a.id); setDetalle(null); setVista('lista'); setPeriodoVista(a.periodo_actual);
-    setNueva({ fecha: hoyCR(), bloque: String(bloqueActual(base.bloques) ?? ''), cantidad: leccionesSugeridas(a.lecciones_semana, a.unificada) });
+    if (a.id === asigId || !puedoSalir()) return;
+    setAsigId(a.id); setPeriodoVista(a.periodo_actual); proponer(a, base.bloques);
+    if (!a.mia && vista === 'pasar') setVista('asistencia');
+  }
+  function elegirPeriodo(p: number) { if (p !== periodoVista && puedoSalir()) setPeriodoVista(p); }
+  function verTodas(t: boolean) {
+    if (t === todas || !puedoSalir()) return;
+    void trabajo('ver', async () => { const b = await cargarBase(t); setTodas(t); aplicarBase(b); setVista(v => v === 'pasar' ? 'asistencia' : v); });
   }
 
   async function trabajo(etiqueta: string, f: () => Promise<string | void>) {
@@ -96,29 +169,16 @@ export default function AsistenciaPage() {
     finally { setOcupado(''); }
   }
   async function refrescar(idSesion?: string) {
-    const b = await cargarBase(todas); aplicarBase(b);
-    if (asigId) {
-      setSesiones(await rpc<SesionFila[]>('sesiones_de', { p_asignacion: asigId }));
-      setResumen(await rpc<ResumenFila[]>('resumen_asistencia', { p_asignacion: asigId, p_periodo: periodoVista || null }));
-    }
-    if (idSesion) await abrirDetalle(idSesion);
+    aplicarBase(await cargarBase(todas));
+    if (!asigId) return;
+    const { s, r } = await traerMateria(asigId, periodoVista);
+    setSesiones(s); setResumen(r);
+    if (idSesion) mostrar(await traerDetalle(idSesion));
   }
-  async function abrirDetalle(idSesion: string) {
-    const d = await rpc<DetalleSesion>('detalle_sesion', { p_sesion: idSesion });
-    setDetalle(d);
-    setMarcas(Object.fromEntries(d.estudiantes.map(e => [e.id, [...e.lecciones]])));
-    setMinutos(Object.fromEntries(d.estudiantes.map(e => [e.id, [...e.minutos]])));
-    setVista('lista');
+  function verSesion(id: string) {
+    if (!puedoSalir()) return;
+    void trabajo('det', async () => { mostrar(await traerDetalle(id)); setVista('asistencia'); });
   }
-
-  const editable = !!detalle && detalle.puedo_editar && detalle.estado !== 'cerrada';
-  const cambiados = useMemo(() => !detalle ? [] : detalle.estudiantes.filter(e =>
-    (marcas[e.id] ?? []).join() !== e.lecciones.join() || (minutos[e.id] ?? []).join() !== e.minutos.join()), [detalle, marcas, minutos]);
-  const conteo = useMemo(() => {
-    const c = { P: 0, PN: 0, T: 0, AI: 0, J: 0, E: 0 } as Record<Estado, number>;
-    for (const l of Object.values(marcas)) for (const e of l) c[e]++;
-    return c;
-  }, [marcas]);
 
   function marcar(est: string, i: number) {
     if (!editable) return;
@@ -133,19 +193,55 @@ export default function AsistenciaPage() {
     const p = cambiados.map(e => ({ estudiante_id: e.id, lecciones: marcas[e.id], minutos: (minutos[e.id] ?? []).map((m, i) => marcas[e.id][i] === 'T' ? m : null) }));
     return rpc<number>('guardar_asistencia', { p_sesion: detalle.id, p });
   }
+  function reabrir() {
+    if (!detalle) return;
+    const motivo = window.prompt('¿Por qué se reabre la sesión? (queda en el historial)'); if (!motivo) return;
+    void trabajo('reabrir', async () => { await rpc('reabrir_sesion', { p_sesion: detalle.id, p_motivo: motivo }); await refrescar(detalle.id); return 'Sesión reabierta: ya puedes cambiar la asistencia.'; });
+  }
+  // Lo que se elige en «Cambiar».
+  function cambiar(e: EstudianteSesion, que: string) {
+    if (!detalle) return;
+    const ids = { p_sesion: detalle.id, p_estudiante: e.id };
+    if (que === 'lecciones') setPorLeccion(l => l.includes(e.id) ? l.filter(x => x !== e.id) : [...l, e.id]);
+    else if (que === 'reabrir') reabrir();
+    else if (que === 'quitar-propia') void trabajo('jp', async () => { await rpc('justificar_en_mi_registro', { ...ids, p_motivo: null, p_quitar: true }); await refrescar(detalle.id); return 'Justificación quitada de tu registro.'; });
+    else if (que === 'propia') {
+      const motivo = window.prompt(`Justificar a ${e.nombre} en TU registro (no cambia la asistencia oficial; esa la hacen los auxiliares). Motivo:`); if (!motivo) return;
+      void trabajo('jp', async () => { const n = await rpc<number>('justificar_en_mi_registro', { ...ids, p_motivo: motivo }); await refrescar(detalle.id); return `${n} lección(es) justificada(s) en tu registro.`; });
+    } else if (que === 'oficial') {
+      const motivo = window.prompt(`Justificación OFICIAL de ${e.nombre} (cambia la ausencia por justificada en la base y queda en el historial). Motivo:`); if (!motivo) return;
+      void trabajo('just', async () => { const n = await rpc<number>('justificar_ausencia', { ...ids, p_motivo: motivo }); await refrescar(detalle.id); return `${n} lección(es) con justificación oficial.`; });
+    } else todo(e.id, que as Estado);
+  }
 
   const sinMaterias = !cargando && !base.asignaciones.length;
   const abrirMisMaterias = () => void trabajo('secc', async () => {
     if (!base.secciones.length) throw new Error('Primero marca tus secciones en la pestaña «Secciones» de la página principal.');
     const s = base.secciones[0]; setAgregar({ seccion: s.id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: s.id }) });
   });
+  const abrirGrupo = () => asig && void trabajo('grupo', async () => {
+    const { data, error: e } = await createClient().from('matriculas').select('estudiante_id, estudiantes(nombre_completo, apellido1)').eq('seccion_id', asig.seccion_id).eq('vigente', true);
+    if (e) throw new Error(e.message);
+    const { data: g } = await createClient().from('asignacion_estudiantes').select('estudiante_id').eq('asignacion_id', asig.id);
+    const en = new Set((g ?? []).map(x => x.estudiante_id as string));
+    const filas = (data ?? []).map(x => { const est = x.estudiantes as unknown as { nombre_completo: string; apellido1: string } | null; return { id: x.estudiante_id as string, nombre: est?.nombre_completo ?? '', ap: est?.apellido1 ?? '', marcado: en.has(x.estudiante_id as string) }; });
+    filas.sort((a, b) => a.ap.localeCompare(b.ap, 'es'));
+    setGrupo({ estudiantes: filas });
+  });
 
   return <AppShell active="asistencia">
-    <div className="page-heading"><div><div className="eyebrow">ASISTENCIA</div><h1>Registro de asistencia</h1><p>Todos empiezan presentes: marca solo tardías, ausencias y escapadas. Al confirmar, si un estudiante suma 3 ausencias seguidas en la materia, se activa su boleta ATO.</p></div>
-      {base.lleva && <div className="heading-actions"><button className="btn secondary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Mis materias</button></div>}</div>
+    <div className="page-heading reg-cabeza"><div><h1>Registro de asistencia</h1><p>Elige una sección y registra la asistencia de tus estudiantes.</p></div>
+      {asig && <div className="heading-actions reg-controles">
+        <div className="reg-periodos" role="group" aria-label="Período">{[1, 2].map(p => <button key={p} className={`btn ${periodoVista === p ? 'primary' : 'secondary'}`} aria-pressed={periodoVista === p} disabled={!!ocupado} onClick={() => elegirPeriodo(p)}>{periodo(p)}</button>)}</div>
+        <label className="reg-sesiones"><CalendarDays size={18} aria-hidden="true"/><span>N.º de sesiones: <b>{trayendo ? '…' : delPeriodo.length}</b></span>
+          <select aria-label="Elegir sesión" value={detalle?.id ?? ''} disabled={!!ocupado || trayendo || !delPeriodo.length} onChange={e => verSesion(e.target.value)}>
+            {!detalle && <option value="">Sin sesiones</option>}
+            {delPeriodo.map(s => <option key={s.id} value={s.id}>{fechaLarga(s.fecha)} · {s.estado === 'cerrada' ? 'confirmada' : 'sin confirmar'}{s.bloque_inicio ? ` · bloque ${s.bloque_inicio}` : ''} · {s.cantidad_lecciones} lecc.{s.estado === 'cerrada' ? ` · ${s.ausentes} ausente(s)` : ''}</option>)}</select></label>
+        {asig.mia && <button className="btn secondary" disabled={!!ocupado} onClick={abrirGrupo}><Users size={17}/> Grupo dividido{asig.grupo_dividido ? `: ${asig.en_grupo}` : ''}</button>}
+      </div>}</div>
 
-    {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
-    {aviso && <div className="toast success"><Check size={17}/>{aviso}<button onClick={() => setAviso('')}><X size={15}/></button></div>}
+    {error && <div className="toast error"><AlertTriangle size={17}/>{error}<button aria-label="Cerrar" onClick={() => setError('')}><X size={15}/></button></div>}
+    {aviso && <div className="toast success"><Check size={17}/>{aviso}<button aria-label="Cerrar" onClick={() => setAviso('')}><X size={15}/></button></div>}
 
     {noLeidos.length > 0 && <div className="asis-avisos"><div className="asis-avisos-head"><Bell size={17}/><strong>{noLeidos.length} aviso(s) de boletas ATO por ausencias</strong>
       <button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void trabajo('leer', async () => { await rpc('marcar_avisos_leidos', { p_ids: null }); await refrescar(); })}><Check size={14}/> Marcar como leídos</button>
@@ -155,83 +251,83 @@ export default function AsistenciaPage() {
     {sinMaterias && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes materias</strong>
       <span>{todas ? 'Soporte todavía no ha asignado materias a ningún docente.' : base.lleva ? 'Asigna las materias de cada docente en el Panel de soporte. Si tú también das clases, puedes tomar las tuyas aquí.' : 'Tus materias las asigna soporte (administración, auxiliares o personal administrativo). Si falta alguna, pídesela a ellos.'}</span>
       <div className="row-actions">{base.lleva && <button className="btn primary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Elegir mis materias</button>}
-        {base.lleva && <button className="btn secondary" disabled={!!ocupado} onClick={() => void trabajo('ver', async () => { const t = !todas; setTodas(t); setDetalle(null); aplicarBase(await cargarBase(t)); })}>{todas ? 'Ver solo las mías' : 'Ver todo el colegio'}</button>}</div></div></div>}
+        {base.lleva && <button className="btn secondary" disabled={!!ocupado} onClick={() => verTodas(!todas)}>{todas ? 'Ver solo las mías' : 'Ver todo el colegio'}</button>}</div></div></div>}
 
-    {!sinMaterias && <div className="asis-layout">
-      <aside className="panel asis-materias"><div className="panel-head"><div><h2>{todas ? 'Todo el colegio' : 'Mis materias'}</h2><p>{cargando ? 'Cargando…' : `${base.asignaciones.length} materia(s)`}</p></div></div>
-        {base.lleva && <div className="asis-ver"><button className={`btn small-btn ${!todas ? 'primary' : 'secondary'}`} disabled={!!ocupado} onClick={() => void trabajo('ver', async () => { setTodas(false); setDetalle(null); aplicarBase(await cargarBase(false)); })}>Mías</button>
-          <button className={`btn small-btn ${todas ? 'primary' : 'secondary'}`} disabled={!!ocupado} onClick={() => void trabajo('ver', async () => { setTodas(true); setDetalle(null); aplicarBase(await cargarBase(true)); })}>Todo el colegio</button></div>}
-        {base.asignaciones.map(a => <button key={a.id} className={`asis-materia ${a.id === asigId ? 'active' : ''}`} onClick={() => elegirAsignacion(a)}>
-          <strong>{a.seccion} · {a.materia}</strong>
-          <span>{a.grupo_dividido ? `grupo de ${a.en_grupo}` : `${a.estudiantes} estudiantes`}{a.lecciones_semana ? ` · ${a.lecciones_semana} lecc./semana` : ''}</span>
-          {!a.mia && <span>Docente: {a.docente}</span>}
-          {a.apoyos && <span className="asis-apoyo">+ {a.apoyos} (suma al total)</span>}
-          {a.es_apoyo && <span className="asis-apoyo">Apoyo: suma a la materia principal</span>}
-          <span>{a.sesiones} sesión(es){a.abiertas ? <b className="asis-pend"> · {a.abiertas} sin confirmar</b> : ''}</span></button>)}
+    {!sinMaterias && <div className="reg">
+      <aside className="panel reg-secciones"><h2>Secciones</h2>
+        {base.lleva && <div className="reg-ver" role="group" aria-label="Qué secciones ver"><button aria-pressed={!todas} disabled={!!ocupado} onClick={() => verTodas(false)}>Mías</button><button aria-pressed={todas} disabled={!!ocupado} onClick={() => verTodas(true)}>Todo el colegio</button></div>}
+        <div className="reg-lista">{cargando && <span className="field-hint">Cargando…</span>}
+          {secciones.map(s => { const abiertas = s.materias.reduce((n, a) => n + a.abiertas, 0);
+            return <button key={s.id} aria-current={s.id === asig?.seccion_id ? 'true' : undefined} disabled={!!ocupado} onClick={() => { if (s.id !== asig?.seccion_id) elegirAsignacion(s.materias[0]); }}>
+              <strong>{s.nombre}</strong>{abiertas > 0 && <span className="reg-pend" title={`${abiertas} sesión(es) sin confirmar`}>{abiertas} <span>sin confirmar</span></span>}</button>; })}</div>
+        {base.lleva && <button className="btn secondary small-btn reg-agregar" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={15}/> Mis materias</button>}
       </aside>
 
-      {asig && <section className="asis-main">
-        <div className="panel"><div className="toolbar asis-tabs">
-          <button className={`btn small-btn ${vista === 'lista' ? 'primary' : 'secondary'}`} onClick={() => setVista('lista')}><ClipboardCheck size={15}/> Pasar lista</button>
-          <button className={`btn small-btn ${vista === 'sesiones' ? 'primary' : 'secondary'}`} onClick={() => setVista('sesiones')}><History size={15}/> Sesiones ({sesiones.length})</button>
-          <button className={`btn small-btn ${vista === 'resumen' ? 'primary' : 'secondary'}`} onClick={() => setVista('resumen')}><Users size={15}/> Resumen REAC</button>
-          {asig.mia && <button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void trabajo('grupo', async () => {
-            const { data, error: e } = await createClient().from('matriculas').select('estudiante_id, estudiantes(nombre_completo, apellido1)').eq('seccion_id', asig.seccion_id).eq('vigente', true);
-            if (e) throw new Error(e.message);
-            const { data: g } = await createClient().from('asignacion_estudiantes').select('estudiante_id').eq('asignacion_id', asig.id);
-            const en = new Set((g ?? []).map(x => x.estudiante_id as string));
-            const filas = (data ?? []).map(x => { const est = x.estudiantes as unknown as { nombre_completo: string; apellido1: string } | null; return { id: x.estudiante_id as string, nombre: est?.nombre_completo ?? '', ap: est?.apellido1 ?? '', marcado: en.has(x.estudiante_id as string) }; });
-            filas.sort((a, b) => a.ap.localeCompare(b.ap, 'es'));
-            setGrupo({ estudiantes: filas });
-          })}><Users size={15}/> Grupo dividido</button>}
-          <span className="asis-periodo" title="Como en el Registro: las sesiones nuevas quedan en el período del colegio">Período del colegio: <strong>{nombrePeriodo(asig.periodo_actual)}</strong>
-            {base.lleva && ([1, 2] as const).filter(p => p !== asig.periodo_actual).map(p => <button key={p} className="btn secondary small-btn" disabled={!!ocupado}
-              onClick={() => { if (!window.confirm(`¿Pasar TODO el colegio al ${nombrePeriodo(p)}? Las sesiones nuevas de todos los docentes quedarán en ese período.`)) return;
-                void trabajo('periodo', async () => { await rpc('cambiar_periodo', { p_periodo: p }); setPeriodoVista(p); await refrescar(); return `El colegio pasó al ${nombrePeriodo(p)}.`; }); }}>Pasar al {nombrePeriodo(p)}</button>)}</span>
-          <span className="result-count">{asig.seccion} · {asig.materia}</span></div></div>
+      {asig && <section className="panel reg-hoja" aria-busy={trayendo}>
+        <div className="reg-tabs">
+          <button className={`btn ${vista === 'asistencia' ? 'primary' : 'secondary'}`} aria-pressed={vista === 'asistencia'} onClick={() => setVista('asistencia')}><CircleCheck size={18}/> Asistencia</button>
+          {asig.mia && <button className={`btn ${vista === 'pasar' ? 'primary' : 'secondary'}`} aria-pressed={vista === 'pasar'} onClick={() => setVista('pasar')}><ClipboardCheck size={18}/> Pasar lista</button>}
+          <button className={`btn ${vista === 'resumen' ? 'primary' : 'secondary'}`} aria-pressed={vista === 'resumen'} onClick={() => setVista('resumen')}><Users size={18}/> Resumen REAC</button>
+        </div>
 
-        {vista === 'lista' && !detalle && !asig.mia && <div className="panel"><div className="empty-state"><strong>Materia de {asig.docente}</strong><span>Como auxiliar puedes ver sus sesiones y el resumen, y justificar ausencias; pasar lista lo hace el docente.</span></div></div>}
-        {vista === 'lista' && !detalle && asig.mia && <div className="panel asis-abrir"><div className="panel-head"><div><h2>Abrir sesión</h2><p>Se congela la lista de estudiantes de la sección{asig.grupo_dividido ? ' (solo tu grupo)' : ''}; todos quedan presentes. Queda en el <strong>{nombrePeriodo(asig.periodo_actual)}</strong>.</p></div></div>
-          <div className="asis-form">
-            <label>Fecha<input type="date" value={nueva.fecha} max={hoyCR()} onChange={e => setNueva(n => ({ ...n, fecha: e.target.value }))}/></label>
-            <label>Bloque<select value={nueva.bloque} onChange={e => setNueva(n => ({ ...n, bloque: e.target.value }))}><option value="">Sin bloque</option>
-              {base.bloques.map(b => <option key={b.numero} value={b.numero}>{b.numero} · {hhmm(b.hora_inicio)}–{hhmm(b.hora_fin)}</option>)}</select></label>
-            <label>Lecciones<input type="number" min={1} max={12} value={nueva.cantidad} onChange={e => setNueva(n => ({ ...n, cantidad: Number(e.target.value) || 1 }))}/></label>
-            <button className="btn primary" disabled={!!ocupado} onClick={() => void trabajo('abrir', async () => {
-              const id = await rpc<string>('abrir_sesion', { p_asignacion: asig.id, p_fecha: nueva.fecha, p_bloque: nueva.bloque ? Number(nueva.bloque) : null, p_cantidad: nueva.cantidad });
-              await refrescar(id); return 'Sesión abierta: todos están presentes. Marca las excepciones y confirma.';
-            })}><ClipboardCheck size={16}/> {ocupado === 'abrir' ? 'Abriendo…' : 'Abrir sesión'}</button></div>
-          {sesiones.some(s => s.estado !== 'cerrada') && <div className="asis-nota"><AlertTriangle size={15}/> Tienes sesiones sin confirmar: {sesiones.filter(s => s.estado !== 'cerrada').map(s => <button key={s.id} className="text-button" onClick={() => void trabajo('det', () => abrirDetalle(s.id))}>{fechaLarga(s.fecha)}</button>)}</div>}</div>}
+        <div className="reg-titulo"><div><h2>{asig.seccion} · {asig.materia}</h2>
+            <p>{asig.grupo_dividido ? `Grupo de ${asig.en_grupo} estudiantes` : `${asig.estudiantes} estudiantes`}{asig.lecciones_semana ? ` · ${asig.lecciones_semana} lecc./semana` : ''} · {asig.sesiones} sesión(es)</p>
+            {!asig.mia && <p>Docente: {asig.docente}</p>}
+            {asig.apoyos && <p className="asis-apoyo">+ {asig.apoyos} (suma al total)</p>}
+            {asig.es_apoyo && <p className="asis-apoyo">Apoyo: suma a la materia principal</p>}</div>
+          {vista === 'asistencia' && detalle && !trayendo && <div className="reg-fecha"><strong>{fechaLarga(detalle.fecha)}</strong>
+            {detalle.estado === 'cerrada' ? <span className="status-pill status-green"><Lock size={12}/>&nbsp;Confirmada</span> : detalle.estado === 'reabierta' ? <span className="status-pill status-amber">Reabierta</span> : <span className="status-pill status-blue">Sin confirmar</span>}</div>}
+        </div>
+        {deLaSeccion.length > 1 && <div className="reg-materias">{deLaSeccion.length <= 5
+          ? deLaSeccion.map(a => <button key={a.id} aria-pressed={a.id === asigId} disabled={!!ocupado} onClick={() => elegirAsignacion(a)}>{a.materia}{todas ? ` · ${a.docente}` : ''}</button>)
+          : <label>Materia <select value={asigId} disabled={!!ocupado} onChange={e => { const a = deLaSeccion.find(x => x.id === e.target.value); if (a) elegirAsignacion(a); }}>{deLaSeccion.map(a => <option key={a.id} value={a.id}>{a.materia} · {a.docente}</option>)}</select></label>}</div>}
 
-        {vista === 'lista' && detalle && <div className="panel">
-          <div className="panel-head"><div><h2>{fechaLarga(detalle.fecha)} · {nombrePeriodo(detalle.periodo)} · {detalle.cantidad_lecciones} lección(es){detalle.bloque_inicio ? ` · desde el bloque ${detalle.bloque_inicio}` : ''}</h2>
-            <p>{detalle.seccion} · {detalle.materia}{detalle.es_apoyo && detalle.materia_principal ? ` (apoyo de ${detalle.materia_principal})` : ''} · {detalle.docente} · {detalle.estado === 'cerrada' ? <span className="status-pill status-green"><Lock size={12}/> Confirmada</span> : detalle.estado === 'reabierta' ? <span className="status-pill status-amber">Reabierta</span> : <span className="status-pill status-blue">Sin confirmar</span>}
-              {detalle.motivo_reapertura && detalle.estado !== 'cerrada' ? ` · motivo: ${detalle.motivo_reapertura}` : ''}</p></div>
-            <button className="btn secondary small-btn" onClick={() => setDetalle(null)}><X size={15}/> Cerrar vista</button></div>
-          <div className="asis-leyenda">{(Object.keys(ESTADO_INFO) as Estado[]).filter(e => e !== 'PN' || detalle.es_apoyo).map(e => <span key={e} className={`asis-chip ${ESTADO_INFO[e].clase}`}>{letra(e)} · {ESTADO_INFO[e].nombre}: <b>{conteo[e]}</b></span>)}
-            {editable && <span className="field-hint">Toca una lección para cambiarla: {detalle.es_apoyo ? 'P → P roja (no trabajó) → T → AI → E → P. La P roja cuenta como presente y la ve el docente de ' + (detalle.materia_principal ?? 'la materia principal') + '.' : 'P → T → AI → E → P.'}</span>}</div>
-          {detalle.boletas_automaticas.length > 0 && <div className="asis-ato"><ShieldAlert size={16}/><div>{detalle.boletas_automaticas.map((b, i) => <div key={i}><strong>{b.estudiante}</strong>: {b.accion === 'creada' ? 'se activó la boleta ATO' : 'se agregó el indicador 7 a su boleta'} (ausente {b.fechas.map(fechaLarga).join(', ')}).</div>)}</div></div>}
-          <div className="table-wrap"><table className="asis-tabla"><thead><tr><th>ESTUDIANTE</th>{Array.from({ length: detalle.cantidad_lecciones }, (_, i) => <th key={i}>L{i + 1}</th>)}<th>RESUMEN</th><th/></tr></thead><tbody>
-            {detalle.estudiantes.map(e => { const l = marcas[e.id] ?? e.lecciones; return <tr key={e.id}>
-              <td><strong>{e.nombre}</strong>{e.agregado && <span className="chip-admin">agregado</span>}</td>
-              {l.map((x, i) => <td key={i}><button className={`asis-celda ${ESTADO_INFO[x].clase}`} disabled={!editable} title={ESTADO_INFO[x].nombre} onClick={() => marcar(e.id, i)}>{letra(x)}</button>
-                {x === 'T' && editable && <input className="asis-min" type="number" min={1} max={120} placeholder="min" value={minutos[e.id]?.[i] ?? ''} onChange={ev => setMinutos(m => { const v = [...(m[e.id] ?? [])]; v[i] = ev.target.value ? Number(ev.target.value) : null; return { ...m, [e.id]: v }; })}/>}</td>)}
-              <td>{resumenLecciones(l)}</td>
-              <td className="row-actions">{editable && <><button className="text-button" onClick={() => todo(e.id, 'AI')}>Ausente</button><button className="text-button" onClick={() => todo(e.id, 'P')}>Presente</button></>}
-                {detalle.puedo_justificar_propio && e.lecciones.includes('AI') && !cambiados.includes(e) && (e.justif_propia
-                  ? <span className="asis-jp" title={`En tu registro: ${e.justif_propia}`}>J en mi registro <button className="text-button" disabled={!!ocupado} onClick={() => void trabajo('jp', async () => { await rpc('justificar_en_mi_registro', { p_sesion: detalle.id, p_estudiante: e.id, p_motivo: null, p_quitar: true }); await refrescar(detalle.id); return 'Justificación quitada de tu registro.'; })}>Quitar</button></span>
-                  : <button className="text-button" disabled={!!ocupado} title="Solo para tu resumen y tu nota; no cambia la asistencia oficial ni el ATO" onClick={() => {
-                      const motivo = window.prompt(`Justificar a ${e.nombre} en TU registro (no cambia la asistencia oficial; esa la hacen los auxiliares). Motivo:`); if (!motivo) return;
-                      void trabajo('jp', async () => { const n = await rpc<number>('justificar_en_mi_registro', { p_sesion: detalle.id, p_estudiante: e.id, p_motivo: motivo }); await refrescar(detalle.id); return `${n} lección(es) justificada(s) en tu registro.`; });
-                    }}>Justificar en mi registro</button>)}
-                {detalle.puedo_justificar && e.lecciones.includes('AI') && !cambiados.includes(e) && <button className="text-button" disabled={!!ocupado} onClick={() => {
-                  const motivo = window.prompt(`Justificación OFICIAL de ${e.nombre} (cambia AI por J en la base y queda en el historial). Motivo:`); if (!motivo) return;
-                  void trabajo('just', async () => { const n = await rpc<number>('justificar_ausencia', { p_sesion: detalle.id, p_estudiante: e.id, p_motivo: motivo }); await refrescar(detalle.id); return `${n} lección(es) con justificación oficial.`; });
-                }}>Justificación oficial</button>}</td></tr>; })}
+        {vista === 'asistencia' && trayendo && <div className="empty-state"><span>Cargando la asistencia…</span></div>}
+        {vista === 'asistencia' && !trayendo && !detalle && <div className="empty-state"><div className="empty-icon"><ClipboardCheck size={22}/></div><strong>{sesiones.length ? `Sin sesiones en el ${periodo(periodoVista)}` : 'Todavía no hay sesiones'}</strong>
+          <span>{asig.mia ? 'Pasa la primera lista de esta sección.' : `La lista la pasa ${asig.docente}.`}</span>
+          {asig.mia && <button className="btn primary" onClick={() => setVista('pasar')}><ClipboardCheck size={16}/> Pasar lista</button>}</div>}
+        {vista === 'asistencia' && !trayendo && detalle && <>
+          {detalle.motivo_reapertura && detalle.estado !== 'cerrada' && <div className="asis-nota reg-nota"><RotateCcw size={15}/> Reabierta. Motivo: {detalle.motivo_reapertura}</div>}
+          {detalle.boletas_automaticas.length > 0 && <div className="asis-ato reg-nota"><ShieldAlert size={16}/><div>{detalle.boletas_automaticas.map((b, i) => <div key={i}><strong>{b.estudiante}</strong>: {b.accion === 'creada' ? 'se activó la boleta ATO' : 'se agregó el indicador 7 a su boleta'} (ausente {b.fechas.map(fechaLarga).join(', ')}).</div>)}</div></div>}
+          <div className="table-wrap"><table className="reg-tabla"><thead><tr><th>Estudiante</th><th className="reg-ancha">Fecha</th><th className="reg-ancha">Período</th><th className="reg-ancha">Bloque</th><th className="reg-ancha">Lecciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+            {detalle.estudiantes.map(e => { const l = marcas[e.id] ?? e.lecciones; const mixto = new Set(l).size > 1; const abierto = porLeccion.includes(e.id);
+              const conAI = e.lecciones.includes('AI') && !cambiados.includes(e);
+              const propia = conAI && detalle.puedo_justificar_propio, oficial = conAI && detalle.puedo_justificar, puedeReabrir = detalle.estado === 'cerrada' && detalle.puedo_reabrir;
+              return <tr key={e.id} className={cambiados.includes(e) ? 'reg-cambiado' : undefined}>
+                <td><strong>{e.nombre}</strong>{e.agregado && <span className="chip-admin">agregado</span>}</td>
+                <td className="reg-ancha">{fechaLarga(detalle.fecha)}</td><td className="reg-ancha">{detalle.periodo}</td><td className="reg-ancha">{detalle.bloque_inicio ?? '—'}</td><td className="reg-ancha">{detalle.cantidad_lecciones}</td>
+                <td><div className="reg-estado">
+                  {mixto || abierto
+                    ? l.map((x, i) => <button key={i} className={`asis-celda ${ESTADO_INFO[x].clase}`} disabled={!editable} title={`Lección ${i + 1}: ${ESTADO_INFO[x].nombre}`} aria-label={`${e.nombre}, lección ${i + 1}: ${ESTADO_INFO[x].nombre}`} onClick={() => marcar(e.id, i)}><small>L{i + 1}</small> {letra(x)}</button>)
+                    : <Pastilla estado={l[0] ?? 'P'}/>}
+                  {l.map((x, i) => x !== 'T' ? null : editable
+                    ? <label key={`m${i}`} className="reg-min">{l.length > 1 ? `L${i + 1} ` : ''}<input type="number" min={1} max={120} placeholder="min" aria-label={`Minutos tarde de ${e.nombre}, lección ${i + 1}`} value={minutos[e.id]?.[i] ?? ''} onChange={ev => setMinutos(m => { const v = [...(m[e.id] ?? [])]; v[i] = ev.target.value ? Number(ev.target.value) : null; return { ...m, [e.id]: v }; })}/></label>
+                    : minutos[e.id]?.[i] ? <span key={`m${i}`} className="field-hint">{minutos[e.id][i]} min</span> : null)}
+                  {e.justif_propia && conAI && <span className="asis-jp" title={`En tu registro: ${e.justif_propia}`}>Justificada en mi registro</span>}</div></td>
+                <td>{editable || propia || oficial || puedeReabrir ? <span className="reg-cambiar"><select aria-label={`Cambiar la asistencia de ${e.nombre}`} value="" disabled={!!ocupado} onChange={ev => cambiar(e, ev.target.value)}>
+                  <option value="" hidden>Cambiar</option>
+                  {editable && <optgroup label={detalle.cantidad_lecciones > 1 ? 'Toda la sesión' : 'Estado'}>{(['P', 'PN', 'T', 'AI', 'E'] as Estado[]).filter(x => x !== 'PN' || detalle.es_apoyo).map(x => <option key={x} value={x}>{CORTO[x]}</option>)}</optgroup>}
+                  {editable && detalle.cantidad_lecciones > 1 && !mixto && <option value="lecciones">{abierto ? 'Marcar toda la sesión' : 'Marcar por lección'}</option>}
+                  {(propia || oficial) && <optgroup label="Justificar">
+                    {propia && (e.justif_propia ? <option value="quitar-propia">Quitar la de mi registro</option> : <option value="propia">En mi registro…</option>)}
+                    {oficial && <option value="oficial">Justificación oficial…</option>}</optgroup>}
+                  {puedeReabrir && <option value="reabrir">Reabrir la sesión…</option>}</select><ChevronDown size={15} aria-hidden="true"/></span> : <span className="field-hint">—</span>}</td></tr>; })}
           </tbody></table></div>
-          <div className="panel-footer asis-acciones">
+          <div className="reg-totales"><div className="reg-t-total"><Users size={20} aria-hidden="true"/> Total: <b>{detalle.estudiantes.length}</b></div>
+            {(['P', 'PN', 'T', 'AI', 'J', 'E'] as Estado[]).filter(x => totales[x] > 0 || !['PN', 'E'].includes(x)).map(x => { const I = ICONO[x]; return <div key={x} className={ESTADO_INFO[x].clase}><I size={20} aria-hidden="true"/> {PLURAL[x]}: <b>{totales[x]}</b></div>; })}</div>
+          {hayMixtos && <p className="field-hint reg-pie">Quien tiene marcas distintas por lección cuenta una sola vez, por la más importante.</p>}
+          {(editable || (detalle.estado === 'cerrada' && detalle.puedo_editar)) && <div className="reg-acciones">
             {editable && <>
-              <button className="btn secondary" disabled={!!ocupado || !cambiados.length} onClick={() => void trabajo('guardar', async () => { const n = await guardar(); await refrescar(detalle.id); return `Guardado (${n} cambio(s)). Falta confirmar.`; })}><Save size={16}/> Guardar ({cambiados.length})</button>
+              {detalle.fuera_de_lista.length > 0 && <select className="reg-select" aria-label="Agregar estudiante a la lista" value="" disabled={!!ocupado} onChange={ev => { const id = ev.target.value; if (!id || !puedoSalir()) return;
+                void trabajo('agregar', async () => { await rpc('agregar_a_sesion', { p_sesion: detalle.id, p_estudiante: id }); await refrescar(detalle.id); return 'Estudiante agregado a la lista.'; }); }}>
+                <option value="">Agregar estudiante…</option>{detalle.fuera_de_lista.map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}</select>}
+              {detalle.estado === 'abierta' && <button className="btn secondary" disabled={!!ocupado} onClick={() => {
+                if (!window.confirm('¿Eliminar esta sesión abierta por error? Queda anotada en el historial.')) return;
+                void trabajo('borrar', async () => { await rpc('eliminar_sesion', { p_sesion: detalle.id, p_motivo: 'Abierta por error' }); mostrar(null); setListo(''); aplicarBase(await cargarBase(todas));
+                  const { s, r } = await traerMateria(asig.id, periodoVista); const sig = s.find(x => !periodoVista || x.periodo === periodoVista); setSesiones(s); setResumen(r); mostrar(sig ? await traerDetalle(sig.id) : null); setListo(clave); return 'Sesión eliminada.'; });
+              }}><Trash2 size={16}/> Eliminar sesión</button>}
+              <span className="reg-hueco"/>
+              <button className="btn secondary" disabled={!!ocupado || !cambiados.length} onClick={() => void trabajo('guardar', async () => { const n = await guardar(); await refrescar(detalle.id); return `Guardado (${n} cambio(s)). Falta confirmar.`; })}><Save size={16}/> Guardar{cambiados.length ? ` (${cambiados.length})` : ''}</button>
               <button className="btn primary" disabled={!!ocupado} onClick={() => {
                 if (!window.confirm(`¿Confirmar la asistencia del ${fechaLarga(detalle.fecha)}? Después solo se puede cambiar reabriendo la sesión.`)) return;
                 void trabajo('cerrar', async () => {
@@ -241,39 +337,43 @@ export default function AsistenciaPage() {
                   const ato = r.creadas || r.agregadas ? ` Boletas ATO: ${r.creadas} activada(s), ${r.agregadas} con alerta agregada.` : '';
                   return `Asistencia confirmada.${ato}`;
                 });
-              }}><Lock size={16}/> {ocupado === 'cerrar' ? 'Confirmando…' : 'Confirmar asistencia'}</button>
-              {detalle.fuera_de_lista.length > 0 && <select className="filter-select" value="" onChange={ev => { const id = ev.target.value; if (!id) return;
-                void trabajo('agregar', async () => { await rpc('agregar_a_sesion', { p_sesion: detalle.id, p_estudiante: id }); await refrescar(detalle.id); return 'Estudiante agregado a la lista.'; }); }}>
-                <option value="">Agregar estudiante que llegó…</option>{detalle.fuera_de_lista.map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}</select>}
-              {detalle.estado === 'abierta' && <button className="btn secondary" disabled={!!ocupado} onClick={() => {
-                if (!window.confirm('¿Eliminar esta sesión abierta por error? Queda anotada en el historial.')) return;
-                void trabajo('borrar', async () => { await rpc('eliminar_sesion', { p_sesion: detalle.id, p_motivo: 'Abierta por error' }); setDetalle(null); await refrescar(); return 'Sesión eliminada.'; });
-              }}><Trash2 size={16}/> Eliminar</button>}
-            </>}
-            {detalle.estado === 'cerrada' && detalle.puedo_reabrir && <button className="btn secondary" disabled={!!ocupado} onClick={() => {
-              const motivo = window.prompt('¿Por qué se reabre la sesión? (queda en el historial)'); if (!motivo) return;
-              void trabajo('reabrir', async () => { await rpc('reabrir_sesion', { p_sesion: detalle.id, p_motivo: motivo }); await refrescar(detalle.id); return 'Sesión reabierta.'; });
-            }}><RotateCcw size={16}/> Reabrir</button>}
-            {detalle.estado === 'cerrada' && !detalle.puedo_reabrir && detalle.puedo_editar && <span className="field-hint">Pasaron más de 72 horas: para cambiarla, pídele al administrador que la reabra.</span>}
-          </div></div>}
+              }}><Lock size={16}/> {ocupado === 'cerrar' ? 'Confirmando…' : 'Confirmar asistencia'}</button></>}
+            {detalle.estado === 'cerrada' && detalle.puedo_reabrir && <><span className="reg-hueco"/><button className="btn secondary" disabled={!!ocupado} onClick={reabrir}><RotateCcw size={16}/> Reabrir para corregir</button></>}
+            {detalle.estado === 'cerrada' && !detalle.puedo_reabrir && <span className="field-hint">Pasaron más de 72 horas: para cambiarla, pídele al administrador que la reabra.</span>}
+          </div>}
+        </>}
 
-        {vista === 'sesiones' && <div className="panel"><div className="table-wrap"><table><thead><tr><th>FECHA</th><th>PERÍODO</th><th>BLOQUE</th><th>LECCIONES</th><th>ESTADO</th><th>AUSENTES</th><th>TARDÍAS</th><th/></tr></thead><tbody>
-          {sesiones.map(s => <tr key={s.id}><td><strong>{fechaLarga(s.fecha)}</strong></td><td>{s.periodo === 2 ? 'II' : 'I'}</td><td>{s.bloque_inicio ?? '—'}</td><td>{s.cantidad_lecciones}</td>
-            <td>{s.estado === 'cerrada' ? <span className="status-pill status-green">Confirmada</span> : s.estado === 'reabierta' ? <span className="status-pill status-amber">Reabierta</span> : <span className="status-pill status-blue">Sin confirmar</span>}</td>
-            <td>{s.ausentes}</td><td>{s.tardias}</td><td><button className="btn secondary small-btn" onClick={() => void trabajo('det', () => abrirDetalle(s.id))}>Abrir</button></td></tr>)}
-        </tbody></table>{!sesiones.length && <div className="empty-state"><strong>Todavía no hay sesiones</strong><span>Abre la primera en «Pasar lista».</span></div>}</div></div>}
+        {vista === 'pasar' && asig.mia && <div className="reg-pasar">
+          <p>Todos empiezan presentes{asig.grupo_dividido ? ' (solo tu grupo)' : ''}: después marcas tardías, ausencias y escapadas, y confirmas. Con 3 ausencias seguidas en la materia se activa la boleta ATO.</p>
+          <div className="asis-form">
+            <label>Fecha<input type="date" value={nueva.fecha} max={hoyCR()} onChange={e => setNueva(n => ({ ...n, fecha: e.target.value }))}/></label>
+            <label>Bloque<select value={nueva.bloque} onChange={e => setNueva(n => ({ ...n, bloque: e.target.value }))}><option value="">Sin bloque</option>
+              {base.bloques.map(b => <option key={b.numero} value={b.numero}>{b.numero} · {hhmm(b.hora_inicio)}–{hhmm(b.hora_fin)}</option>)}</select></label>
+            <label>Lecciones<input type="number" min={1} max={12} value={nueva.cantidad} onChange={e => setNueva(n => ({ ...n, cantidad: Number(e.target.value) || 1 }))}/></label>
+            <button className="btn primary" disabled={!!ocupado} onClick={() => { if (!puedoSalir()) return; void trabajo('abrir', async () => {
+              const id = await rpc<string>('abrir_sesion', { p_asignacion: asig.id, p_fecha: nueva.fecha, p_bloque: nueva.bloque ? Number(nueva.bloque) : null, p_cantidad: nueva.cantidad });
+              if (periodoVista !== asig.periodo_actual) { preferida.current = id; setPeriodoVista(asig.periodo_actual); aplicarBase(await cargarBase(todas)); } else await refrescar(id);
+              setVista('asistencia'); return 'Lista abierta: todos están presentes. Marca las excepciones y confirma.';
+            }); }}><ClipboardCheck size={16}/> {ocupado === 'abrir' ? 'Abriendo…' : 'Pasar lista'}</button></div>
+          <p className="reg-colegio">La sesión queda en el <strong>{periodo(asig.periodo_actual)}</strong>, el período actual del colegio.
+            {base.lleva && ([1, 2] as const).filter(p => p !== asig.periodo_actual).map(p => <button key={p} className="text-button" disabled={!!ocupado}
+              onClick={() => { if (!puedoSalir() || !window.confirm(`¿Pasar TODO el colegio al ${periodo(p)}? Las sesiones nuevas de todos los docentes quedarán en ese período.`)) return;
+                void trabajo('periodo', async () => { await rpc('cambiar_periodo', { p_periodo: p }); aplicarBase(await cargarBase(todas)); setPeriodoVista(p); return `El colegio pasó al ${periodo(p)}.`; }); }}>Pasar el colegio al {periodo(p)}</button>)}</p>
+          {sinConfirmar.length > 0 && <div className="asis-nota reg-nota"><AlertTriangle size={15}/> Listas sin confirmar: {sinConfirmar.map(s => <button key={s.id} className="text-button" disabled={!!ocupado} onClick={() => {
+            if (periodoVista && s.periodo !== periodoVista) { if (!puedoSalir()) return; preferida.current = s.id; setPeriodoVista(s.periodo); setVista('asistencia'); } else verSesion(s.id); }}>{fechaLarga(s.fecha)}</button>)}</div>}
+        </div>}
 
-        {vista === 'resumen' && <div className="panel"><div className="panel-head"><div><h2>Resumen REAC (sesiones confirmadas)</h2><p>Solo AI y E cuentan para el ausentismo. Nota de asistencia: 4 si el ausentismo llega a 11,11 %; si no, 5 (igual que el Registro Académico). «Nota» es la oficial (con las justificaciones de los auxiliares); «Nota (mi registro)» suma además tus justificaciones propias. «Racha» = sesiones seguidas ausente: con 3 se activa la boleta ATO.{asig.apoyos ? ' Incluye las lecciones de apoyo de la sección (FAE), las dé quien las dé; «P roja» = estuvo pero no trabajó en FAE (para tu nota).' : ''}</p></div></div>
-          <div className="toolbar">{[1, 2, 0].map(p => <button key={p} className={`btn small-btn ${(periodoVista ?? 0) === p ? 'primary' : 'secondary'}`} onClick={() => setPeriodoVista(p)}>{nombrePeriodo(p || null)}</button>)}
-            <span className="result-count">Total del período: lecciones, ausencias{verProja ? ' y P rojas de FAE' : ''}.</span></div>
-          <div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>LECCIONES</th><th>P</th><th>T</th><th>AI</th><th>J</th><th>E</th>{verProja && <th title="Presente, no trabajó (FAE)">P ROJA</th>}<th>AUSENTISMO</th><th>NOTA</th>{asig.mia && <><th title="Ausencias que justificaste en tu registro (no cambian la base oficial)">J PROPIAS</th><th title="Con tus justificaciones propias">NOTA (MI REGISTRO)</th></>}<th>RACHA</th></tr></thead><tbody>
-            {resumen.map(r => <tr key={r.estudiante_id}><td><strong>{r.nombre}</strong></td><td>{r.lecciones}{r.lecciones_apoyo ? <span className="field-hint"> ({r.lecciones_apoyo} de apoyo)</span> : ''}</td><td>{r.presentes}</td><td>{r.tardias}</td><td>{r.ai}</td><td>{r.justificadas}</td><td>{r.escapadas}</td>
+        {vista === 'resumen' && <div className="reg-resumen">
+          <div className="reg-resumen-cabeza"><p>Solo sesiones confirmadas. Las ausencias injustificadas (AI) y las escapadas (E) cuentan para el ausentismo: si llega a 11,11 %, la nota es 4; si no, 5. Con una racha de 3 se activa la boleta ATO.{asig.apoyos ? ' Incluye las lecciones de apoyo de la sección (FAE).' : ''}{verProja ? ' «P roja»: estuvo, pero no trabajó en FAE.' : ''}</p>
+            <button className={`btn small-btn ${periodoVista === 0 ? 'primary' : 'secondary'}`} aria-pressed={periodoVista === 0} disabled={!!ocupado} onClick={() => elegirPeriodo(periodoVista === 0 ? asig.periodo_actual : 0)}>Todo el año</button></div>
+          <div className="table-wrap"><table className="reg-tabla"><thead><tr><th>Estudiante</th><th>Lecciones</th><th title="Presente">P</th><th title="Tardía">T</th><th title="Ausencia injustificada">AI</th><th title="Justificada">J</th><th title="Escapada">E</th>{verProja && <th title="Presente, no trabajó (FAE)">P roja</th>}<th>Ausentismo</th><th title="Oficial, con las justificaciones de los auxiliares">Nota</th>{asig.mia && <><th title="Ausencias que justificaste en tu registro (no cambian la base oficial)">J propias</th><th title="Con tus justificaciones propias">Nota (mi registro)</th></>}<th>Racha</th></tr></thead><tbody>
+            {!trayendo && resumen.map(r => <tr key={r.estudiante_id}><td><strong>{r.nombre}</strong></td><td>{r.lecciones}{r.lecciones_apoyo ? <span className="field-hint"> ({r.lecciones_apoyo} de apoyo)</span> : ''}</td><td>{r.presentes}</td><td>{r.tardias}</td><td>{r.ai}</td><td>{r.justificadas}</td><td>{r.escapadas}</td>
               {verProja && <td>{r.sin_trabajar ? <span className="asis-celda asis-pn">{r.sin_trabajar}</span> : 0}</td>}
               <td>{r.ausentismo === null ? '—' : `${Number(r.ausentismo).toFixed(2)} %`}</td>
               <td>{r.nota === 4 ? <span className="status-pill status-amber">4</span> : <span className="status-pill status-green">5</span>}</td>
               {asig.mia && <><td>{r.justificadas_propias}</td><td title={r.ausentismo_docente === null ? '' : `Ausentismo en tu registro: ${Number(r.ausentismo_docente).toFixed(2)} %`}>{r.nota_docente === 4 ? <span className="status-pill status-amber">4</span> : <span className="status-pill status-green">5</span>}</td></>}
               <td>{r.racha >= 2 ? <span className="status-pill status-red" title="Una ausencia más activa la boleta ATO">{r.racha}</span> : r.racha}</td></tr>)}
-          </tbody></table>{!resumen.length && <div className="empty-state"><strong>Sin sesiones confirmadas todavía</strong></div>}</div></div>}
+          </tbody></table>{trayendo ? <div className="empty-state"><span>Cargando el resumen…</span></div> : !resumen.length && <div className="empty-state"><strong>Sin sesiones confirmadas todavía</strong></div>}</div></div>}
       </section>}
     </div>}
 

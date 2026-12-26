@@ -11,12 +11,12 @@ export type Tarjeta = Modulo & { dibujo: string; etiqueta: string };
 
 /** Tarjetas del inicio, en su orden. Fuera del inicio se abren con «Más». */
 export const TARJETAS: Tarjeta[] = [
-  { clave: 'boletas', href: '/?v=boletas', label: 'Boletas ATO', icon: ShieldAlert, dibujo: 'boletas.svg', etiqueta: 'Alerta temprana' },
-  { clave: 'asistencia', href: '/asistencia', label: 'Asistencia', icon: ClipboardCheck, dibujo: 'asistencia.webp', etiqueta: 'Control diario' },
-  { clave: 'incidencias', href: '/incidencias', label: 'Incidencias', icon: Gavel, dibujo: 'incidencias.webp', etiqueta: 'Conducta' },
-  { clave: 'buzon', href: '/buzon', label: 'Buzón', icon: Mail, dibujo: 'buzon.svg', etiqueta: 'Familias' },
-  { clave: 'students', href: '/?v=students', label: 'Estudiantes', icon: Users, dibujo: 'estudiantes.webp', etiqueta: 'Contactos' },
   { clave: 'sections', href: '/?v=sections', label: 'Mis secciones', icon: BookOpen, dibujo: 'secciones.webp', etiqueta: 'Grupos' },
+  { clave: 'asistencia', href: '/asistencia', label: 'Asistencia', icon: ClipboardCheck, dibujo: 'asistencia.webp', etiqueta: 'Control diario' },
+  { clave: 'boletas', href: '/?v=boletas', label: 'Boletas ATO', icon: ShieldAlert, dibujo: 'boletas.svg', etiqueta: 'Alerta temprana' },
+  { clave: 'incidencias', href: '/incidencias', label: 'Incidencias', icon: Gavel, dibujo: 'incidencias.webp', etiqueta: 'Conducta' },
+  { clave: 'students', href: '/?v=students', label: 'Estudiantes', icon: Users, dibujo: 'estudiantes.webp', etiqueta: 'Contactos' },
+  { clave: 'buzon', href: '/buzon', label: 'Buzón', icon: Mail, dibujo: 'buzon.svg', etiqueta: 'Familias' },
   { clave: 'traslados', href: '/?v=traslados', label: 'Mover estudiantes', icon: ArrowLeftRight, dibujo: 'mover.svg', etiqueta: 'Traslados' },
   { clave: 'cuenta', href: '/cuenta', label: 'Mi cuenta', icon: KeyRound, dibujo: 'cuenta.svg', etiqueta: 'Contraseña' },
 ];
