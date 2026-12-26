@@ -59,6 +59,8 @@ export default function AsistenciaPage() {
   const [periodoVista, setPeriodoVista] = useState<number | null>(null);
 
   const asig = base.asignaciones.find(a => a.id === asigId) ?? null;
+  // Columna «P roja»: si hay FAE de otro docente, o si quedó alguna marcada de cuando lo había.
+  const verProja = !!asig && (!!asig.apoyos || asig.es_apoyo || resumen.some(r => r.sin_trabajar > 0));
   const noLeidos = base.avisos.filter(a => !a.leido);
 
   function aplicarBase(b: Base) {
@@ -84,7 +86,7 @@ export default function AsistenciaPage() {
 
   function elegirAsignacion(a: Asignacion) {
     setAsigId(a.id); setDetalle(null); setVista('lista'); setPeriodoVista(a.periodo_actual);
-    setNueva({ fecha: hoyCR(), bloque: String(bloqueActual(base.bloques) ?? ''), cantidad: leccionesSugeridas(a.lecciones_semana) });
+    setNueva({ fecha: hoyCR(), bloque: String(bloqueActual(base.bloques) ?? ''), cantidad: leccionesSugeridas(a.lecciones_semana, a.unificada) });
   }
 
   async function trabajo(etiqueta: string, f: () => Promise<string | void>) {
@@ -263,10 +265,10 @@ export default function AsistenciaPage() {
 
         {vista === 'resumen' && <div className="panel"><div className="panel-head"><div><h2>Resumen REAC (sesiones confirmadas)</h2><p>Solo AI y E cuentan para el ausentismo. Nota de asistencia: 4 si el ausentismo llega a 11,11 %; si no, 5 (igual que el Registro Académico). «Nota» es la oficial (con las justificaciones de los auxiliares); «Nota (mi registro)» suma además tus justificaciones propias. «Racha» = sesiones seguidas ausente: con 3 se activa la boleta ATO.{asig.apoyos ? ' Incluye las lecciones de apoyo de la sección (FAE), las dé quien las dé; «P roja» = estuvo pero no trabajó en FAE (para tu nota).' : ''}</p></div></div>
           <div className="toolbar">{[1, 2, 0].map(p => <button key={p} className={`btn small-btn ${(periodoVista ?? 0) === p ? 'primary' : 'secondary'}`} onClick={() => setPeriodoVista(p)}>{nombrePeriodo(p || null)}</button>)}
-            <span className="result-count">Total del período: lecciones, ausencias{asig.apoyos || asig.es_apoyo ? ' y P rojas de FAE' : ''}.</span></div>
-          <div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>LECCIONES</th><th>P</th><th>T</th><th>AI</th><th>J</th><th>E</th>{(asig.apoyos || asig.es_apoyo) && <th title="Presente, no trabajó (FAE)">P ROJA</th>}<th>AUSENTISMO</th><th>NOTA</th>{asig.mia && <><th title="Ausencias que justificaste en tu registro (no cambian la base oficial)">J PROPIAS</th><th title="Con tus justificaciones propias">NOTA (MI REGISTRO)</th></>}<th>RACHA</th></tr></thead><tbody>
+            <span className="result-count">Total del período: lecciones, ausencias{verProja ? ' y P rojas de FAE' : ''}.</span></div>
+          <div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>LECCIONES</th><th>P</th><th>T</th><th>AI</th><th>J</th><th>E</th>{verProja && <th title="Presente, no trabajó (FAE)">P ROJA</th>}<th>AUSENTISMO</th><th>NOTA</th>{asig.mia && <><th title="Ausencias que justificaste en tu registro (no cambian la base oficial)">J PROPIAS</th><th title="Con tus justificaciones propias">NOTA (MI REGISTRO)</th></>}<th>RACHA</th></tr></thead><tbody>
             {resumen.map(r => <tr key={r.estudiante_id}><td><strong>{r.nombre}</strong></td><td>{r.lecciones}{r.lecciones_apoyo ? <span className="field-hint"> ({r.lecciones_apoyo} de apoyo)</span> : ''}</td><td>{r.presentes}</td><td>{r.tardias}</td><td>{r.ai}</td><td>{r.justificadas}</td><td>{r.escapadas}</td>
-              {(asig.apoyos || asig.es_apoyo) && <td>{r.sin_trabajar ? <span className="asis-celda asis-pn">{r.sin_trabajar}</span> : 0}</td>}
+              {verProja && <td>{r.sin_trabajar ? <span className="asis-celda asis-pn">{r.sin_trabajar}</span> : 0}</td>}
               <td>{r.ausentismo === null ? '—' : `${Number(r.ausentismo).toFixed(2)} %`}</td>
               <td>{r.nota === 4 ? <span className="status-pill status-amber">4</span> : <span className="status-pill status-green">5</span>}</td>
               {asig.mia && <><td>{r.justificadas_propias}</td><td title={r.ausentismo_docente === null ? '' : `Ausentismo en tu registro: ${Number(r.ausentismo_docente).toFixed(2)} %`}>{r.nota_docente === 4 ? <span className="status-pill status-amber">4</span> : <span className="status-pill status-green">5</span>}</td></>}

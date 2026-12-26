@@ -239,3 +239,12 @@ Decisión del usuario (19/12/2026): los docentes **ya no eligen** sus secciones 
 - **`respaldo_completo()`:** incluye `soporte_secciones`; `restaurar-respaldo.mjs` la restaura al final.
 - **Pantallas:** la pestaña «Secciones» del docente ya no muestra la lista para marcar (solo a soporte) y Asistencia ya no ofrece «Elegir mis materias» a los docentes.
 - **Pruebas:** `probar-soporte.mjs` 65/65 (incluye fase 4 y respaldo), `probar-asistencia.mjs` y `probar-encargados.mjs` asignan las materias con `soporte_asignar_materia`; incidencias 30, encargados 89, asistencia 93, restauración 44 (compara también `soporte_secciones`), mensajes 84. Huella de Supabase = PGlite; prueba real: un docente recibe 42501 al elegir sección y el respaldo del admin trae `soporte_secciones`.
+
+## Matemática y fortalecimiento según el docente (migración `20261226221717_matematica_fae_un_docente.sql`)
+
+Decisión del usuario (26/12/2026): de 7.º a 9.º, si el **mismo docente** da Matemática (5) y fortalecimiento (1) en la sección, es una sola materia: **Matemática, 6 lecciones**, sin P roja. Solo con **dos docentes distintos** se separan en Matemática (5) y FAE (1).
+
+- **Se decide al consultar**, según las asignaciones activas (`private.asignacion_principal`, `private.asignaciones_unidas`): no cambia tablas ni datos, y al cambiar de docente la división aparece o desaparece sola.
+- **`mis_asignaciones` y `soporte_asistencia_seccion`:** columna nueva `unificada`; FAE queda oculta y suma sus lecciones a Matemática. **`sesiones_de`** incluye las sesiones de FAE del mismo docente. **`abrir_sesion`** guarda en Matemática y no repite día y bloque.
+- **Sin cambios:** resumen REAC, racha de 3 ausencias, boleta ATO y portal de la familia (ya sumaban las dos).
+- **Pruebas:** `scripts/probar-matematica-fae.mjs` (26 casos).

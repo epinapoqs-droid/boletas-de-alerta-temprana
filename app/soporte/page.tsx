@@ -17,7 +17,8 @@ import {
 
 type Persona = { id: string; nombre: string; correo: string; es_admin: boolean; es_auxiliar: boolean; tipo_personal: string; secciones: number; materias: number; guia_de: string };
 type Seccion = { id: string; nombre: string; nivel: string; nivel_orden: number; guia: string; estudiantes: number; docentes: number; materias: number; sesiones_abiertas: number; ultima_lista: string | null; sigo: boolean };
-type MateriaAsig = { asignacion_id: string; materia_id: string; codigo: string; nombre: string; sesiones: number };
+type MateriaAsig = { asignacion_id: string; materia_id: string; codigo: string; nombre: string; sesiones: number; unificada_con?: string | null };
+type PlanFila = { materia_id: string; lecciones_semana: number; niveles: { nombre: string } | null };
 type SeccionDocente = { seccion_id: string; seccion: string; nivel: string; nivel_orden: number; es_guia: boolean; rol: string; materias: MateriaAsig[] };
 type Materia = { id: string; codigo: string; nombre: string; tipo: string; activo: boolean; materia_principal_id: string | null; materia_principal: string; asignaciones: number; niveles_en_plan: number };
 type Pestana = 'asignaciones' | 'materias' | 'secciones' | 'listas' | 'traslados' | 'familias';
@@ -112,7 +113,8 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
   const [buscar, setBuscar] = useState('');
   const [sel, setSel] = useState('');
   const [suyas, setSuyas] = useState<SeccionDocente[]>([]);
-  const [nueva, setNueva] = useState({ seccion: '', materia: '' });
+  const [nueva, setNueva] = useState({ seccion: '', materia: '', conApoyo: false });
+  const [plan, setPlan] = useState<PlanFila[]>([]);
 
   useEffect(() => {
     let vivo = true;
@@ -126,6 +128,17 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
     return () => { vivo = false; };
   }, [sel]);
 
+  // Plan de estudios: lecciones por semana de cada materia en cada nivel.
+  useEffect(() => {
+    let vivo = true;
+    createClient().from('plan_estudios').select('materia_id, lecciones_semana, niveles(nombre)').then(({ data }) => { if (vivo) setPlan((data ?? []) as unknown as PlanFila[]); });
+    return () => { vivo = false; };
+  }, []);
+  const lecciones = (materia: string, nivel: string) => plan.find(p => p.materia_id === materia && p.niveles?.nombre === nivel)?.lecciones_semana ?? 0;
+  // Apoyo de la materia elegida en el nivel de la sección (Matemática de 7.º a 9.º → fortalecimiento).
+  const nivelElegido = secciones.find(s => s.id === nueva.seccion)?.nivel ?? '';
+  const apoyo = nueva.materia ? materias.find(m => m.activo && m.materia_principal_id === nueva.materia && lecciones(m.id, nivelElegido) > 0) : undefined;
+
   const persona = personas.find(p => p.id === sel);
   const filtradas = useMemo(() => { const b = sinTildes(buscar.trim()); return b ? personas.filter(p => sinTildes(`${p.nombre} ${p.correo}`).includes(b)) : personas; }, [personas, buscar]);
   const activas = materias.filter(m => m.activo);
@@ -138,6 +151,12 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
     await rpc('soporte_asignar_materia', { p_docente: sel, p_seccion: seccion, p_materia: materia, p_asignar: si });
     await recargar();
     return si ? 'Materia asignada: el docente ya la ve en su Asistencia.' : 'Materia quitada. Su asistencia se conserva.';
+  });
+  // El mismo docente da la materia y su apoyo: se asignan (o se quitan) juntas.
+  const asignarVarias = (seccion: string, ids: string[], si: boolean) => trabajo('asig', async () => {
+    for (const m of ids) await rpc('soporte_asignar_materia', { p_docente: sel, p_seccion: seccion, p_materia: m, p_asignar: si });
+    await recargar();
+    return si ? 'Asignadas las dos: si nadie más las da en esa sección, el docente ve una sola materia con el total de lecciones.' : 'Materia quitada. Su asistencia se conserva.';
   });
   const asignarSeccion = (seccion: string, si: boolean) => trabajo('sec', async () => {
     await rpc('soporte_asignar_seccion', { p_docente: sel, p_seccion: seccion, p_asignar: si });
@@ -158,13 +177,15 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
     {persona && <section className="asis-main">
       <div className="panel"><div className="panel-head"><div><h2>Asignar a {persona.nombre}</h2><p>Elegir una materia también le asigna la sección. «Solo la sección» le da la sección sin materia (por ejemplo, orientación).</p></div></div>
         <div className="asis-form">
-          <label>Sección<select value={nueva.seccion} onChange={e => setNueva(n => ({ ...n, seccion: e.target.value }))}><option value="">Elige…</option>
+          <label>Sección<select value={nueva.seccion} onChange={e => setNueva(n => ({ ...n, seccion: e.target.value, conApoyo: false }))}><option value="">Elige…</option>
             {secciones.map(s => <option key={s.id} value={s.id}>{s.nombre}{s.nivel ? ` (${s.nivel})` : ''}</option>)}</select></label>
-          <label>Materia<select value={nueva.materia} onChange={e => setNueva(n => ({ ...n, materia: e.target.value }))}><option value="">Solo la sección</option>
+          <label>Materia<select value={nueva.materia} onChange={e => setNueva(n => ({ ...n, materia: e.target.value, conApoyo: false }))}><option value="">Solo la sección</option>
             {activas.map(m => <option key={m.id} value={m.id}>{m.nombre} ({m.codigo})</option>)}</select></label>
-          <button className="btn primary" disabled={!!ocupado || !nueva.seccion} onClick={() => void (nueva.materia ? asignarMateria(nueva.seccion, nueva.materia, true) : asignarSeccion(nueva.seccion, true))}>
+          <button className="btn primary" disabled={!!ocupado || !nueva.seccion} onClick={() => void (apoyo && nueva.conApoyo ? asignarVarias(nueva.seccion, [nueva.materia, apoyo.id], true) : nueva.materia ? asignarMateria(nueva.seccion, nueva.materia, true) : asignarSeccion(nueva.seccion, true))}>
             <Plus size={16}/> {ocupado === 'asig' || ocupado === 'sec' ? 'Asignando…' : 'Asignar'}</button>
-        </div></div>
+        </div>
+        {apoyo && <div className="asis-checks"><label className="asis-check"><input type="checkbox" checked={nueva.conApoyo} onChange={e => setNueva(n => ({ ...n, conApoyo: e.target.checked }))}/>
+          <span><strong>También da la lección de fortalecimiento</strong> · {lecciones(nueva.materia, nivelElegido) + lecciones(apoyo.id, nivelElegido)} lecciones en total. Déjalo sin marcar si la da otro docente.</span></label></div>}</div>
 
       <div className="panel"><div className="panel-head"><div><h2>Secciones y materias</h2><p>{suyas.length} sección(es)</p></div></div>
         {!suyas.length && <div className="empty-state"><strong>Sin secciones todavía</strong><span>Asígnale una sección o una materia arriba.</span></div>}
@@ -172,11 +193,16 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
           {suyas.map(s => <tr key={s.seccion_id}>
             <td><strong>{s.seccion}</strong>{s.nivel ? <span className="field-hint"> · {s.nivel}</span> : ''}</td>
             <td>{s.es_guia ? <span className="status-pill status-blue">Guía</span> : <span className="status-pill status-green">Docente</span>}</td>
-            <td>{s.materias.length ? s.materias.map(m => <span key={m.asignacion_id} className="asis-chip">{m.nombre}{m.sesiones ? ` · ${m.sesiones} sesión(es)` : ''}
+            <td>{s.materias.length ? s.materias.filter(m => !m.unificada_con).map(m => { const unidas = s.materias.filter(x => x.unificada_con === m.asignacion_id);
+              const total = unidas.length ? [m, ...unidas].reduce((n, x) => n + lecciones(x.materia_id, s.nivel), 0) : 0;
+              return <span key={m.asignacion_id} className="asis-chip">{m.nombre}{total ? ` · ${total} lecciones` : ''}{m.sesiones ? ` · ${m.sesiones} sesión(es)` : ''}
               <button className="text-button" title={`Quitar ${m.nombre}`} aria-label={`Quitar ${m.nombre} de ${s.seccion}`} disabled={!!ocupado} onClick={() => {
                 if (!window.confirm(`¿Quitarle ${m.nombre} en ${s.seccion} a ${persona.nombre}?${m.sesiones ? ' Su asistencia ya registrada se conserva.' : ''}`)) return;
-                void asignarMateria(s.seccion_id, m.materia_id, false);
-              }}><X size={13}/></button></span>) : <span className="field-hint">Sin materias</span>}</td>
+                void (unidas.length ? asignarVarias(s.seccion_id, [...unidas.map(x => x.materia_id), m.materia_id], false) : asignarMateria(s.seccion_id, m.materia_id, false));
+              }}><X size={13}/></button>
+              {unidas.map(x => <button key={x.asignacion_id} className="text-button" disabled={!!ocupado} onClick={() => {
+                if (window.confirm(`¿${persona.nombre} ya no da la lección de fortalecimiento en ${s.seccion}? Después asígnasela al otro docente (${x.nombre}).`)) void asignarMateria(s.seccion_id, x.materia_id, false);
+              }}>El fortalecimiento lo da otro</button>)}</span>; }) : <span className="field-hint">Sin materias</span>}</td>
             <td className="row-actions">{!s.es_guia && !s.materias.length && <button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => {
               if (window.confirm(`¿Quitarle la sección ${s.seccion} a ${persona.nombre}? Dejará de ver a esos estudiantes.`)) void asignarSeccion(s.seccion_id, false);
             }}><Trash2 size={14}/> Quitar sección</button>}</td></tr>)}

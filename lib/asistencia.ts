@@ -34,8 +34,9 @@ export function resumenLecciones(lecciones: Estado[]): string {
 
 // Lecciones que propone la pantalla al abrir una sesión (el docente lo puede cambiar).
 // Talleres y especialidades van en bloques de 6; las demás casi siempre en pares (horario 2026).
-export function leccionesSugeridas(leccionesSemana: number | null | undefined): number {
-  if (!leccionesSemana) return 2;
+// Unificada (Matemática 5 + 1 de fortalecimiento con el mismo docente) suma 6 por semana, pero no van seguidas.
+export function leccionesSugeridas(leccionesSemana: number | null | undefined, unificada = false): number {
+  if (!leccionesSemana || unificada) return 2;
   if (leccionesSemana >= 6) return 6;
   return leccionesSemana >= 2 ? 2 : 1;
 }
@@ -45,6 +46,7 @@ export type Asignacion = {
   materia_id: string; materia_codigo: string; materia: string; lecciones_semana: number | null;
   grupo_dividido: boolean; en_grupo: number; estudiantes: number; sesiones: number; abiertas: number; ultima: string | null;
   apoyos: string; es_apoyo: boolean; periodo_actual: 1 | 2; docente: string; mia: boolean;
+  unificada?: boolean; // el mismo docente da la materia y su apoyo: se muestra como una sola
 };
 export type SesionFila = { id: string; fecha: string; bloque_inicio: number | null; cantidad_lecciones: number; estado: 'abierta' | 'cerrada' | 'reabierta'; estudiantes: number; ausentes: number; tardias: number; periodo: 1 | 2 };
 export type EstudianteSesion = { id: string; nombre: string; apellido1: string; agregado: boolean; justif_propia: string | null; lecciones: Estado[]; minutos: (number | null)[] };
