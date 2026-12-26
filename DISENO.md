@@ -18,6 +18,6 @@ Decisión de Carlos (25/12/2026): que SAAT siga el diseño del Registro. Reempla
 
 **Dibujos** (`public/ilustraciones`, proporción 9:4): `asistencia`, `incidencias`, `estudiantes` y `secciones` vienen del Registro; `boletas`, `buzon`, `mover` y `cuenta` se dibujaron para SAAT.
 
-**Tutorial** (`/tutorial`, textos en `app/tutorial/temas.ts`): se abre desde el inicio, desde «Más» y con «Ayuda» en la franja, que lleva al tema de esa pantalla. Si cambia el nombre de un botón, actualizar el tema.
+**Tutorial** (`/tutorial`): una línea con lo que va primero y lo que depende de eso, no un manual. Para docentes: sección, materia, estudiantes, pasar lista, encargado, mensaje. Para soporte: además, «Preparar el colegio». Los pasos y su estado real están en `app/tutorial/pasos.ts`. En el inicio, `para-empezar.tsx` muestra el paso que sigue hasta que el docente pasa su primera lista.
 
 **No hacer:** repetir en «Más» lo que en el inicio ya está como tarjeta; poner tablas sobre fondo oscuro; inventar cifras en el resumen.

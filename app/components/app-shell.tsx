@@ -11,7 +11,6 @@ import AdminAtajos from './admin-atajos';
 import { INICIO, TARJETAS, TUTORIAL, modulosColegio } from './modulos';
 import type { Clave, Modulo } from './modulos';
 import { useBarraRueda } from './barra-rueda';
-import { TEMA_DE } from '@/app/tutorial/temas';
 
 export type { Clave } from './modulos';
 export type ShellMe = {
@@ -73,7 +72,7 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
       <Link href={docente ? '/' : '/soporte'} className="franja-marca" aria-label="SAAT, ir al inicio"><ShieldAlert size={20} aria-hidden="true" /> SAAT</Link>
       <span className="franja-lugar">{actual}</span>
       <span className="franja-colegio">{me?.colegio || 'Conectando…'}</span>
-      {docente && active !== 'tutorial' && <Link className="franja-ayuda" href={TEMA_DE[active] ? `/tutorial?t=${TEMA_DE[active]}` : '/tutorial'}><CircleHelp size={18} aria-hidden="true" /> Ayuda</Link>}
+      {active !== 'tutorial' && <Link className="franja-ayuda" href={colegio.some(m => m.clave === active) ? '/tutorial?linea=colegio' : '/tutorial'}><CircleHelp size={18} aria-hidden="true" /> Ayuda</Link>}
     </header>}
 
     <main className={inicio ? 'inicio' : 'content-wrap'}>{children}</main>
@@ -84,7 +83,7 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
       {abierto && <div className="mas" id="menu-mas">
         <div className="mas-grupos">
           {/* En el inicio ya están a la vista como tarjetas. */}
-          {!inicio && <div><div className="mas-titulo">{docente ? 'Módulos' : 'Mi cuenta'}</div>{modulos.map(fila)}{docente && fila(TUTORIAL)}</div>}
+          {!inicio && <div><div className="mas-titulo">{docente ? 'Módulos' : 'Mi cuenta'}</div>{modulos.map(fila)}{fila(TUTORIAL)}</div>}
           {docente && colegio.length > 0 && <div className="mas-colegio"><div className="mas-titulo">Colegio</div>{colegio.map(fila)}</div>}
           {me?.es_admin && <div><div className="mas-titulo">Administrador</div><button type="button" className="mas-fila" onClick={() => { cerrar(); setAtajos(true); }}><Zap size={17} aria-hidden="true" /> <span>Todos los atajos</span></button></div>}
         </div>

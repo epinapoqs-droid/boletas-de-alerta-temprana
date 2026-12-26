@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
 import { TARJETAS } from '@/app/components/modulos';
+import ParaEmpezar from '@/app/tutorial/para-empezar';
 import { AlertTriangle, Mail, FileClock, FolderSync, History, ArrowDownToLine, ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Filter, HeartHandshake, KeyRound, LayoutDashboard, LogOut, Plus, Search, Settings2, ShieldAlert, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react';
 import { ATO_DIMENSIONES, ATO_ESTADOS } from '@/lib/ato-alertas';
 import { createClient } from '@/lib/supabase/client';
@@ -196,7 +197,7 @@ function Home() {
   return <AppShell active={tab} me={me} onNuevaBoleta={resetBoleta}>
       {message && <div className="toast success"><Check size={17} />{message}<button onClick={() => setMessage('')}><X size={15} /></button></div>}{error && <div className="toast error"><AlertTriangle size={17} />{error}<button onClick={() => setError('')}><X size={15} /></button></div>}
       {tab === 'home' && (me?.avisos_asistencia ?? 0) > 0 && <div className="aviso-respaldo"><ShieldAlert size={17}/><span><strong>{me?.avisos_asistencia} aviso(s) de asistencia:</strong> se activaron boletas ATO por 3 ausencias seguidas. <Link href="/asistencia">Ver en Asistencia</Link></span></div>}{tab === 'home' && me?.respaldo?.aviso && <div className="aviso-respaldo"><AlertTriangle size={17}/><span>{me.respaldo.dias === null ? <><strong>Todavía no hay ningún respaldo completo guardado.</strong> Supabase gratis no guarda copias: haz uno para no perder información.</> : <><strong>El último respaldo completo es de hace {me.respaldo.dias} días.</strong> Conviene hacer uno al menos cada semana.</>}</span><Link className="btn primary small-btn" href="/respaldo"><FolderSync size={15}/> Respaldar ahora</Link></div>}
-      {tab === 'home' && <Inicio nombre={me?.nombre || 'docente'} colegio={me?.colegio ?? ''} avisos={{ asistencia: me?.avisos_asistencia ?? 0, buzon: me?.buzon_no_leidos ?? 0 }} cargando={loading}
+      {tab === 'home' && <Inicio me={me} nombre={me?.nombre || 'docente'} colegio={me?.colegio ?? ''} avisos={{ asistencia: me?.avisos_asistencia ?? 0, buzon: me?.buzon_no_leidos ?? 0 }} cargando={loading}
         boletas={boletas} secciones={sections} estudiantes={students.length}/>}
 
       {tab === 'traslados' && <><div className="page-heading"><div><div className="eyebrow">TRASLADOS</div><h1>Mover estudiantes</h1><p>Busca a cualquier estudiante del colegio y cámbialo de sección. El cambio se ve enseguida para todos los docentes.</p></div>{me?.puede_crear_estudiantes && <button className="btn primary" onClick={()=>{setNuevoForm({ ...NUEVO_ESTUDIANTE, seccion_id: sections[0]?.id || '' });setNuevoOpen(true);}}><UserPlus size={17}/> Nuevo estudiante</button>}</div>
@@ -243,7 +244,7 @@ function FormSection({n,title,detail}:{n:string;title:string;detail:string}){ret
 function RepeatHead({label,onDelete}:{label:string;onDelete:()=>void}){return <div className="repeat-card-title"><span>{label}</span><button type="button" className="icon-button danger-icon" onClick={onDelete}><Trash2 size={15}/></button></div>;}
 function Empty({icon,title,detail,action}:{icon:ReactNode;title:string;detail:string;action?:ReactNode}){return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><span>{detail}</span>{action}</div>;}
 // Pantalla de inicio: bienvenida, tarjetas con dibujo y resumen (diseño del Registro Académico).
-function Inicio({nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{nombre:string;colegio:string;avisos:{asistencia:number;buzon:number};cargando:boolean;boletas:Boleta[];secciones:Section[];estudiantes:number}) {
+function Inicio({me,nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{me:Me|null;nombre:string;colegio:string;avisos:{asistencia:number;buzon:number};cargando:boolean;boletas:Boleta[];secciones:Section[];estudiantes:number}) {
   const cuenta = (estado: string) => boletas.filter(b => b.status === estado).length;
   const activadas = cuenta('Activada'); const enProceso = cuenta('En proceso'); const abiertas = activadas + enProceso + cuenta('En espera');
   const anio = secciones[0]?.school_year; const v = (n: number) => cargando ? '…' : n;
@@ -253,7 +254,8 @@ function Inicio({nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{
       <div className="hero-colegio"><span>Tu colegio</span><strong>{colegio || 'Conectando…'}</strong><span>{cargando ? 'Cargando…' : `${secciones.length} ${secciones.length === 1 ? 'sección' : 'secciones'}${anio ? `, curso ${anio}` : ''}`}</span></div>
     </header>
     <div className="inicio-cuerpo">
-      <div className="inicio-titulo"><div><h2>¿Qué necesitas hacer?</h2><p className="inicio-guia">Elige una opción para abrirla.</p></div><Link href="/tutorial" className="inicio-tutorial"><CircleHelp size={18} aria-hidden="true"/> ¿Cómo se usa? Ver el tutorial</Link></div>
+      {me && <ParaEmpezar me={me}/>}
+      <div className="inicio-titulo"><div><h2>¿Qué necesitas hacer?</h2><p className="inicio-guia">Elige una opción para abrirla.</p></div><Link href="/tutorial" className="inicio-tutorial"><CircleHelp size={18} aria-hidden="true"/> Ver el paso a paso</Link></div>
       <section className="tarjetas" aria-label="Módulos">{TARJETAS.map(t => { const n = t.clave === 'asistencia' ? avisos.asistencia : t.clave === 'buzon' ? avisos.buzon : 0; return <Link key={t.clave} href={t.href} className="tarjeta">
         <span className="tarjeta-dibujo">
           {/* eslint-disable-next-line @next/next/no-img-element -- ya viene optimizada */}
