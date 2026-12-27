@@ -177,3 +177,9 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
   .reg-pastilla{padding:0 10px;font-size:13px}.reg-cambiar select{width:98px;padding:0 24px 0 9px}.reg-cambiar svg{right:7px}.reg-estado{max-width:150px;margin:auto}
   .reg-totales{grid-template-columns:1fr 1fr;padding:14px}.reg-totales>div{min-height:46px;padding:0 10px;font-size:14px}.reg-hueco{display:none}.reg-acciones{padding:14px}.reg-acciones>*{flex:1 1 140px;justify-content:center}
 }
+/* Mis secciones: una tarjeta por sección asignada */
+.ms-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}.ms-tarjeta{display:flex;flex-direction:column;gap:10px;padding:18px 20px}
+.ms-cabeza{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ms-cabeza h2{margin:0;color:var(--claro-tinta);font-size:22px}.ms-est{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:14px}
+.ms-tarjeta ul{margin:0;padding:0;list-style:none;color:#33495a;font-size:15px;line-height:1.6}.ms-tarjeta>p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:14px}
+.ms-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}.ms-botones .btn{flex:1 1 130px;text-decoration:none;min-height:44px;justify-content:center}
+.ms-soporte{margin-top:20px}.ms-soporte summary{width:fit-content;margin-bottom:10px;padding:8px 0;color:var(--activo-fuerte);font-size:15px;font-weight:600;cursor:pointer}

@@ -115,7 +115,14 @@ export default function AsistenciaPage() {
   }
   useEffect(() => {
     let vivo = true;
-    cargarBase().then(b => { if (vivo) aplicarBase(b); }).catch(e => { if (vivo) { setError(mensaje(e)); setCargando(false); } });
+    cargarBase().then(b => {
+      if (!vivo) return;
+      aplicarBase(b);
+      // Desde «Mis secciones» (/asistencia?seccion=<id>): abre esa sección en «Pasar lista».
+      const pedida = new URLSearchParams(window.location.search).get('seccion');
+      const a = pedida ? b.asignaciones.find(x => x.seccion_id === pedida && x.mia) : undefined;
+      if (a) { setAsigId(a.id); setPeriodoVista(a.periodo_actual); setVista('pasar'); }
+    }).catch(e => { if (vivo) { setError(mensaje(e)); setCargando(false); } });
     return () => { vivo = false; };
     // Solo la primera carga; después recarga `refrescar`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
