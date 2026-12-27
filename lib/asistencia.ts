@@ -57,6 +57,17 @@ export type MateriaSeccion = { materia_id: string; codigo: string; nombre: strin
 export const nombrePeriodo = (p: number | null | undefined) => p === 2 ? 'II Período' : p === 1 ? 'I Período' : 'Todo el año';
 
 export const hoyCR = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/Costa_Rica' }).slice(0, 10);
+// Rangos de fechas para el respaldo de asistencia. La semana va de lunes a domingo.
+export type RangoFechas = { desde: string; hasta: string };
+export type Atajo = 'semana' | 'semana-pasada' | 'mes' | 'mes-pasado';
+export function rangoDe(atajo: Atajo, hoy: string): RangoFechas {
+  const [a, m, d] = hoy.split('-').map(Number);
+  const iso = (mes: number, dia: number) => new Date(Date.UTC(a, mes, dia)).toISOString().slice(0, 10);
+  if (atajo === 'mes') return { desde: iso(m - 1, 1), hasta: iso(m, 0) };
+  if (atajo === 'mes-pasado') return { desde: iso(m - 2, 1), hasta: iso(m - 1, 0) };
+  const lunes = d - (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7 - (atajo === 'semana-pasada' ? 7 : 0);
+  return { desde: iso(m - 1, lunes), hasta: iso(m - 1, lunes + 6) };
+}
 export const hhmm = (t: string) => t.slice(0, 5);
 export function fechaLarga(iso: string) {
   const [a, m, d] = iso.split('-').map(Number);

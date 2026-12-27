@@ -1,11 +1,11 @@
 import type { Workbook, Worksheet } from 'exceljs';
-import { contarLecciones, nombreRango, type Estado } from '@/lib/asistencia';
+import { contarLecciones, nombreRango, type Estado, type RangoFechas } from '@/lib/asistencia';
 
 // Respaldo de asistencia en Excel: una hoja «Contenido», y por cada materia la lista día por día y su resumen;
 // al final, «Marcas» con cada tardía, ausencia, justificación y escapada. Solo arma el libro: los datos los trae la ruta.
 export type SesionExcel = { id: string; fecha: string; bloque_inicio: number | null; cantidad_lecciones: number; estado: string; periodo: number };
 export type MarcaExcel = { sesion_id: string; estudiante_id: string; numero_leccion: number; estado: Estado; minutos_retraso: number | null; nota: string };
-export type ResumenExcel = { nombre: string; lecciones: number; presentes: number; tardias: number; ai: number; justificadas: number; escapadas: number; sin_trabajar: number; ausentismo: string | number | null; nota: number };
+export type ResumenExcel = { nombre: string; lecciones: number; presentes: number; tardias: number; ai: number; justificadas: number; escapadas: number; sin_trabajar: number; ausentismo: string | number | null; nota: number | null };
 export type MateriaExcel = {
   seccion: string; materia: string; lecciones_semana: number | null;
   sesiones: SesionExcel[]; // de la más vieja a la más nueva
@@ -15,6 +15,22 @@ export type MateriaExcel = {
   propias: Map<string, string>; // `${sesion}|${estudiante}` → motivo que el docente justificó en su registro
   resumen: { periodo: number; filas: ResumenExcel[] }[];
 };
+
+// Resumen de un rango de fechas (la base solo resume períodos completos): listas confirmadas de esta materia.
+// Va sin nota: la del REAC se saca del período entero.
+export function resumirRango(m: Pick<MateriaExcel, 'sesiones' | 'estudiantes' | 'lista' | 'marcas'>): MateriaExcel['resumen'] {
+  return [...new Set(m.sesiones.map(s => s.periodo))].sort().map(periodo => {
+    const ses = m.sesiones.filter(s => s.estado === 'cerrada' && s.periodo === periodo); const ids = new Set(ses.map(s => s.id));
+    return { periodo, filas: m.estudiantes.flatMap(e => {
+      const lecciones = ses.reduce((n, s) => n + (m.lista.has(`${s.id}|${e.id}`) ? s.cantidad_lecciones : 0), 0);
+      if (!lecciones) return [];
+      const n = { P: 0, PN: 0, T: 0, AI: 0, J: 0, E: 0 } as Record<Estado, number>;
+      for (const x of m.marcas) if (x.estudiante_id === e.id && ids.has(x.sesion_id)) n[x.estado]++;
+      return [{ nombre: e.nombre, lecciones, presentes: lecciones - n.T - n.AI - n.J - n.E, tardias: n.T, ai: n.AI, justificadas: n.J, escapadas: n.E, sin_trabajar: n.PN,
+        ausentismo: Math.round(10000 * (n.AI + n.E) / lecciones) / 100, nota: null }];
+    }) };
+  });
+}
 
 const NOMBRE: Record<Estado, string> = { P: 'Presente', PN: 'Presente, no trabajó', T: 'Tardía', AI: 'Ausencia injustificada', J: 'Ausencia justificada', E: 'Escapada' };
 const CORTO: Record<Estado, string> = { P: 'P', PN: 'PN', T: 'T', AI: 'AI', J: 'J', E: 'E' };
@@ -37,12 +53,13 @@ function nombreHoja(libro: Workbook, base: string, sufijo = '') {
   }
 }
 
-export function armarLibro(libro: Workbook, materias: MateriaExcel[], datos: { docente: string; colegio: string; generado: string }) {
+export function armarLibro(libro: Workbook, materias: MateriaExcel[], datos: { docente: string; colegio: string; generado: string; fechas: RangoFechas | null }) {
+  const rotulo = datos.fechas ? `Del ${dia(datos.fechas.desde)} al ${dia(datos.fechas.hasta)}` : 'Todo el año';
   const portada = libro.addWorksheet('Contenido');
   portada.columns = [{ width: 16 }, { width: 38 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 14 }, { width: 14 }];
   portada.addRow(['Respaldo de asistencia']).font = { bold: true, size: 16 };
   portada.addRow(['Colegio', datos.colegio]); portada.addRow(['Docente', datos.docente]); portada.addRow(['Generado', datos.generado]);
-  portada.addRow([]);
+  portada.addRow(['Fechas', rotulo]);
   portada.addRow(['Sección', 'Materia', 'Estudiantes', 'Listas', 'Sin confirmar', 'Primera', 'Última']); encabezar(portada, 6);
   for (const m of materias) portada.addRow([m.seccion, m.materia, m.estudiantes.length, m.sesiones.length, m.sesiones.filter(s => s.estado !== 'cerrada').length,
     m.sesiones[0] ? dia(m.sesiones[0].fecha) : '—', m.sesiones.length ? dia(m.sesiones[m.sesiones.length - 1].fecha) : '—']);
@@ -53,6 +70,7 @@ export function armarLibro(libro: Workbook, materias: MateriaExcel[], datos: { d
   portada.addRow(['(vacío)', 'El estudiante no estaba en la lista de ese día']);
   portada.addRow([]);
   portada.addRow(['Los resúmenes solo cuentan las listas confirmadas. Contiene datos de estudiantes: guárdalo en un lugar protegido.']);
+  if (datos.fechas) portada.addRow(['El resumen es solo de estas fechas y de tus listas, y va sin nota: la nota del REAC se calcula con el período completo.']);
 
   for (const m of materias) {
     const titulo = `${m.seccion} · ${m.materia}`;
@@ -78,12 +96,12 @@ export function armarLibro(libro: Workbook, materias: MateriaExcel[], datos: { d
     m.sesiones.forEach((_, i) => { h.getColumn(i + 2).width = 16; });
 
     const q = libro.addWorksheet(nombreHoja(libro, `${m.seccion} ${m.materia}`, ' resumen'), { views: [{ state: 'frozen', xSplit: 1, ySplit: 2 }] });
-    q.addRow([`${titulo} · Resumen REAC`]).font = { bold: true, size: 14 };
-    q.addRow(['Estudiante', 'Período', 'Lecciones', 'Presente', 'Tardías', 'Ausencias injust.', 'Justificadas', 'Escapadas', 'No trabajó', 'Ausentismo %', 'Nota']); encabezar(q, 2);
+    q.addRow([`${titulo} · ${datos.fechas ? `Resumen ${rotulo.toLowerCase()}` : 'Resumen REAC'}`]).font = { bold: true, size: 14 };
+    q.addRow(['Estudiante', 'Período', 'Lecciones', 'Presente', 'Tardías', 'Ausencias injust.', 'Justificadas', 'Escapadas', 'No trabajó', 'Ausentismo %', ...(datos.fechas ? [] : ['Nota'])]); encabezar(q, 2);
     q.getColumn(1).width = 38; for (let i = 2; i <= 11; i++) q.getColumn(i).width = 13;
-    for (const p of m.resumen) for (const f of p.filas) q.addRow([f.nombre, p.periodo, f.lecciones, f.presentes, f.tardias, f.ai, f.justificadas, f.escapadas, f.sin_trabajar, f.ausentismo === null ? null : Number(f.ausentismo), f.nota]);
+    for (const p of m.resumen) for (const f of p.filas) q.addRow([f.nombre, p.periodo, f.lecciones, f.presentes, f.tardias, f.ai, f.justificadas, f.escapadas, f.sin_trabajar, f.ausentismo === null ? null : Number(f.ausentismo), ...(datos.fechas ? [] : [f.nota])]);
     if (!m.resumen.some(p => p.filas.length)) q.addRow(['Todavía no hay listas confirmadas.']);
-    else q.autoFilter = { from: { row: 2, column: 1 }, to: { row: q.rowCount, column: 11 } };
+    else q.autoFilter = { from: { row: 2, column: 1 }, to: { row: q.rowCount, column: datos.fechas ? 10 : 11 } };
   }
 
   const d = libro.addWorksheet(nombreHoja(libro, 'Marcas'), { views: [{ state: 'frozen', ySplit: 1 }] });

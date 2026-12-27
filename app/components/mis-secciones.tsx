@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, BookOpen, ClipboardCheck, FileDown, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { fechaLarga, type Asignacion } from '@/lib/asistencia';
+import { fechaLarga, hoyCR, rangoDe, type Asignacion, type Atajo, type RangoFechas } from '@/lib/asistencia';
 
 type Seccion = { id: string; nombre: string; nivel: string; estudiantes: number; mia: boolean; soy_guia: boolean };
+type Opcion = Atajo | 'todo' | 'fechas';
+const OPCIONES: [Opcion, string][] = [['semana', 'Esta semana'], ['semana-pasada', 'Semana pasada'], ['mes', 'Este mes'], ['mes-pasado', 'Mes pasado'], ['todo', 'Todo el año'], ['fechas', 'Elegir fechas…']];
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 // Mis secciones: solo las que el docente tiene asignadas (también si es administrador), con sus materias,
@@ -15,6 +17,11 @@ export default function MisSecciones({ secciones, cargando, esSoporte, avisar, f
   const [materias, setMaterias] = useState<Asignacion[] | null>(null);
   const [error, setError] = useState('');
   const [bajando, setBajando] = useState('');
+  // Qué fechas lleva el respaldo: vale para el botón de cada sección y para el de todas.
+  const [opcion, setOpcion] = useState<Opcion>('todo');
+  const [libre, setLibre] = useState<RangoFechas>(() => rangoDe('mes', hoyCR()));
+  const fechas = opcion === 'todo' ? null : opcion === 'fechas' ? libre : rangoDe(opcion, hoyCR());
+  const malas = !!fechas && (!fechas.desde || !fechas.hasta || fechas.desde > fechas.hasta);
   useEffect(() => {
     let vivo = true;
     void createClient().rpc('mis_asignaciones', { p_todas: false }).then(({ data, error: e }) => {
@@ -28,7 +35,8 @@ export default function MisSecciones({ secciones, cargando, esSoporte, avisar, f
   async function bajar(seccion?: Seccion) {
     setBajando(seccion?.id ?? 'todas');
     try {
-      const r = await fetch(`/api/asistencia/excel${seccion ? `?seccion=${seccion.id}` : ''}`, { cache: 'no-store' });
+      const q = new URLSearchParams({ ...(seccion ? { seccion: seccion.id } : {}), ...(fechas ?? {}) });
+      const r = await fetch(`/api/asistencia/excel?${q}`, { cache: 'no-store' });
       if (r.status === 401) { window.location.href = '/login'; return; }
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error || 'No se pudo preparar el respaldo.');
       const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a');
@@ -45,8 +53,14 @@ export default function MisSecciones({ secciones, cargando, esSoporte, avisar, f
   const espera = cargando || !materias;
 
   return <>
-    <div className="page-heading"><div><h1>Mis secciones</h1><p>{espera ? 'Cargando…' : mias.length ? `Tienes ${plural(mias.length, 'sección asignada', 'secciones asignadas')}. Desde aquí pasas lista y descargas el respaldo de la asistencia.` : 'Aquí salen las secciones que tienes asignadas.'}</p></div>
-      {mias.length > 1 && listas > 0 && <button className="btn primary" disabled={!!bajando} onClick={() => void bajar()}><FileDown size={17}/> {bajando === 'todas' ? 'Preparando…' : 'Respaldo de todas (Excel)'}</button>}</div>
+    <div className="page-heading"><div><h1>Mis secciones</h1><p>{espera ? 'Cargando…' : mias.length ? `Tienes ${plural(mias.length, 'sección asignada', 'secciones asignadas')}. Desde aquí pasas lista y descargas el respaldo de la asistencia.` : 'Aquí salen las secciones que tienes asignadas.'}</p></div></div>
+    {listas > 0 && <div className="panel ms-respaldo" role="group" aria-label="Respaldo de asistencia">
+      <label>Respaldo de asistencia<select value={opcion} onChange={e => setOpcion(e.target.value as Opcion)}>{OPCIONES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+      {opcion === 'fechas' && <><label>Desde<input type="date" value={libre.desde} max={libre.hasta || undefined} onChange={e => setLibre(l => ({ ...l, desde: e.target.value }))}/></label>
+        <label>Hasta<input type="date" value={libre.hasta} min={libre.desde || undefined} onChange={e => setLibre(l => ({ ...l, hasta: e.target.value }))}/></label></>}
+      <button className="btn primary" disabled={!!bajando || malas} onClick={() => void bajar()}><FileDown size={17}/> {bajando === 'todas' ? 'Preparando…' : 'Descargar todas'}</button>
+      <p aria-live="polite">{malas ? 'Revisa las fechas: la primera debe ser anterior o igual a la última.' : `${fechas ? `Del ${fechaLarga(fechas.desde)} al ${fechaLarga(fechas.hasta)}.` : 'Todas las listas del año.'} Para una sola sección, usa «Respaldo» en su tarjeta.`}</p>
+    </div>}
     {error && <div className="asis-nota"><AlertTriangle size={15}/> {error}</div>}
     {!espera && !mias.length && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes secciones</strong><span>{esSoporte ? 'Asígnatelas en el Panel de soporte.' : 'Pide a soporte (administración o auxiliares) que te asigne tus secciones y materias.'}</span></div></div>}
     {!espera && <div className="ms-lista">{mias.map(s => {
@@ -58,7 +72,7 @@ export default function MisSecciones({ secciones, cargando, esSoporte, avisar, f
         <p>{n ? `${plural(n, 'lista', 'listas')} · última: ${ultima ? fechaLarga(ultima) : '—'}` : 'Todavía no hay listas.'}{abiertas > 0 && <span className="reg-pend">{abiertas} sin confirmar</span>}</p>
         <div className="ms-botones">
           {suyas.length > 0 && <Link className="btn primary" href={`/asistencia?seccion=${s.id}`}><ClipboardCheck size={16}/> Pasar lista</Link>}
-          {n > 0 && <button className="btn secondary" disabled={!!bajando} title="Descargar la asistencia en Excel" onClick={() => void bajar(s)}><FileDown size={16}/> {bajando === s.id ? 'Preparando…' : 'Respaldo'}</button>}</div>
+          {n > 0 && <button className="btn secondary" disabled={!!bajando || malas} title="Descargar la asistencia en Excel" onClick={() => void bajar(s)}><FileDown size={16}/> {bajando === s.id ? 'Preparando…' : 'Respaldo'}</button>}</div>
       </section>; })}</div>}
   </>;
 }
