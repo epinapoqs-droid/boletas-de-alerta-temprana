@@ -1,3 +1,4 @@
+// @skill: traslados-con-historial
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { errorJson, requireDocente } from '@/lib/session';

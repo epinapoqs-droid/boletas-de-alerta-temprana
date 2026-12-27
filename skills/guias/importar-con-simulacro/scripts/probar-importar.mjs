@@ -1,0 +1,25 @@
+// Prueba la plantilla de importación. Uso: node probar-importar.mjs <plantilla-permisos.sql> <plantilla-importar.sql>
+import { crearBase, como, contador } from './arnes.mjs';
+const db = await crearBase({ migraciones: process.argv.slice(2, 4) });
+const { t, fin } = contador();
+const u = n => `00000000-0000-4000-8000-00000000000${n}`;
+await db.exec(`insert into auth.users (id) values ('${u(1)}'), ('${u(2)}');
+  insert into organizaciones values ('${u(1)}', 'Uno');
+  insert into personas (organizacion_id, usuario_id, nombre, es_admin) values ('${u(1)}', '${u(1)}', 'Jefa', true), ('${u(1)}', '${u(2)}', 'Ana', false);`);
+const cargar = (q, datos, aplicar) => como(db, q, 'select public.importar_articulos($1::jsonb, $2) r', [JSON.stringify(datos), aplicar]);
+const hay = async () => (await db.query('select count(*)::int n from articulos')).rows[0].n;
+const datos = { version: '1.0', articulos: [{ codigo: 'A1', nombre: 'Uno' }, { codigo: 'A2', nombre: 'Dos' }, { codigo: '', nombre: 'Sin código' }] };
+let r = (await cargar(u(1), datos, false)).filas[0].r;
+t('simulacro cuenta', r.nuevos === 2 && r.rechazados.length === 1 && r.rechazados[0].fila === 3 && r.aplicado === false, JSON.stringify(r));
+t('simulacro no guarda nada', await hay() === 0);
+const real = (await cargar(u(1), datos, true)).filas[0].r;
+t('la carga hace lo mismo que anunció', real.nuevos === r.nuevos && await hay() === 2);
+r = (await cargar(u(1), datos, true)).filas[0].r;
+t('repetirla no duplica', r.nuevos === 0 && r.iguales === 2 && await hay() === 2);
+datos.articulos[0].nombre = 'Uno nuevo';
+r = (await cargar(u(1), datos, true)).filas[0].r;
+t('actualiza lo que cambió', r.cambiados === 1 && r.iguales === 1);
+t('sin permiso: rechazado', (await cargar(u(2), datos, true)).codigo === '42501');
+t('sin sesión: rechazado', !!(await cargar(null, datos, true)).error);
+t('formato malo: rechazado', (await cargar(u(1), { version: '9' }, true)).codigo === 'P0001');
+fin();

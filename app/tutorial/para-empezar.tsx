@@ -1,3 +1,4 @@
+// @skill: tutorial-que-sabe-que-falta
 'use client';
 
 // Franja del inicio para quien empieza: el paso que sigue y la línea corta. Desaparece al pasar la primera

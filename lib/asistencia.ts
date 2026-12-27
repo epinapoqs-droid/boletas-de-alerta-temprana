@@ -1,3 +1,4 @@
+// @skill: asistencia-por-excepciones
 // Registro de asistencia (REAC 2026): tipos y ayudas compartidas por las pantallas.
 // P presente (no se guarda) · T tardía · AI ausencia injustificada · J justificada · E escapada.
 // PN = presente, no trabajó («P roja»): solo en materias de apoyo como FAE; cuenta como presente y la ve
@@ -73,6 +74,7 @@ export function fechaLarga(iso: string) {
   const [a, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d, 12)).toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
+// @skill-inicio: horario-por-lecciones
 // La sesión guarda la primera lección del día (bloque_inicio) y cuántas seguidas son.
 export type Rango = { inicio: number; cantidad: number };
 // Lecciones que ya tienen lista en esa fecha.
@@ -100,3 +102,4 @@ export function horarioDe(bloques: Bloque[], { inicio, cantidad }: Rango) {
 // «3.ª», «5.ª a 7.ª».
 export const nombreRango = (inicio: number, cantidad: number) => cantidad > 1 ? `${inicio}.ª a ${inicio + cantidad - 1}.ª` : `${inicio}.ª`;
 export const contarLecciones = (n: number) => `${n} ${n === 1 ? 'lección' : 'lecciones'}`;
+// @skill-fin: horario-por-lecciones

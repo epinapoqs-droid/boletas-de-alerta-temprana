@@ -1,3 +1,4 @@
+// @skill: buzon-y-mensajes-con-plantilla
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';

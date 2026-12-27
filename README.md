@@ -55,3 +55,16 @@ npm run dev                  # http://localhost:3002
 ## Plantilla
 
 `templates/BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx` es la plantilla vacía oficial de la boleta ATO (sin datos de estudiantes).
+
+## Índice de skills
+
+El código es la fuente de skills reutilizables para Claude. [`skills/INDICE.md`](skills/INDICE.md) dice cuáles son, su estado y de qué archivos salen.
+
+```bash
+npm run skills            # actualiza el índice y construye las skills en ../skills-construidas
+npm run skills:revisar    # solo comprueba (etiquetas, rutas, datos sensibles, índice al día)
+```
+
+- Etiqueta de archivo: `// @skill: nombre` en las primeras líneas. De un tramo: `// @skill-inicio: nombre` y `// @skill-fin: nombre`.
+- Skill nueva: agregarla en `skills/indice.json`, etiquetar su código y escribir `skills/guias/<nombre>/GUIA.md`. Sin guía, sale como borrador.
+- Las migraciones aplicadas no se etiquetan: sus funciones se nombran en `skills/indice.json`.

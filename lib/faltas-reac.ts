@@ -1,3 +1,4 @@
+// @skill: incidencias-con-reglamento
 /**
  * Categorías de faltas del REAC 2026 (MEP, artículos 152–157) y sus colores.
  * El catálogo completo vive en la base (tabla faltas_reac, migración 20261216173040_incidencias_reac);

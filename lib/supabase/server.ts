@@ -1,3 +1,4 @@
+// @skill: nextjs-supabase-arranque
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { SUPABASE_KEY, SUPABASE_URL, assertSupabaseEnv } from './env';

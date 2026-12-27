@@ -1,3 +1,4 @@
+// @skill: importar-con-simulacro
 import { z } from 'zod';
 
 // Machote de la base escolar JSON 1.0.0, el mismo que valida el Registro Académico MEP

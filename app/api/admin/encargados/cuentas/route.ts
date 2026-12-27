@@ -1,3 +1,4 @@
+// @skill: administrar-cuentas
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { contrasenaPatron, requireGestor, usuariosPorCorreo } from '@/lib/admin';

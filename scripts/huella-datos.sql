@@ -1,3 +1,4 @@
+-- @skill: supabase-migracion-probada
 -- Huella (md5 por tabla) de los datos cargados, calculada sobre el contenido y los id_externo, no sobre los uuid.
 -- Sirve para comprobar que Supabase tiene exactamente lo mismo que supabase/seed.sql:
 -- correr esta consulta en Supabase y en una base local cargada con el seed, y comparar.

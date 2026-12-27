@@ -1,3 +1,4 @@
+// @skill: nextjs-supabase-arranque, supabase-funciones-seguras
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 

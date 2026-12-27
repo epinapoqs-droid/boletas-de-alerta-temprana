@@ -1,3 +1,4 @@
+// @skill: historial-que-no-se-pisa
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { errorJson } from '@/lib/session';

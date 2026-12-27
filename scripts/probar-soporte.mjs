@@ -1,3 +1,4 @@
+// @skill: supabase-migracion-probada
 // Pruebas del panel de soporte (fase 1) en PGlite con los datos ficticios del seed.
 // Uso (fuera del repo): mkdir -p ~/pgt && cd ~/pgt && npm i @electric-sql/pglite
 //   cp <repo>/scripts/probar-soporte.mjs . && node probar-soporte.mjs <repo> <catalogo_materias_por_nivel_v1.2.json>

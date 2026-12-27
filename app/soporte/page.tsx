@@ -1,3 +1,4 @@
+// @skill: panel-de-soporte
 'use client';
 
 // Panel de soporte: lo usan el administrador, los auxiliares y el personal administrativo.

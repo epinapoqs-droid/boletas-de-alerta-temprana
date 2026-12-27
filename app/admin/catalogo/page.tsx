@@ -1,3 +1,4 @@
+// @skill: importar-con-simulacro
 'use client';
 
 import { useState } from 'react';

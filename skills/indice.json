@@ -1,0 +1,277 @@
+{
+  "version": "1.0",
+  "proyecto": "SAAT",
+  "skills": [
+    {
+      "nombre": "supabase-permisos-por-rol",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar al crear o revisar permisos en Supabase o Postgres (RLS): roles, varias organizaciones en una base, quién ve y cambia cada dato, o lecturas lentas por las políticas.",
+      "enseña": "Que cada persona vea solo lo suyo, con varias organizaciones en la misma base y sin volver lentas las consultas.",
+      "sirve_para": "Cualquier app con cuentas",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261217165036_rls_por_conjunto.sql"
+        },
+        {
+          "archivo": "supabase/migrations/20261213170616_ajustes_permisos_y_politicas.sql"
+        }
+      ],
+      "recursos": [
+        "supabase-migracion-probada/scripts/arnes.mjs"
+      ]
+    },
+    {
+      "nombre": "supabase-migracion-probada",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar antes de cambiar el esquema de una base de Supabase: escribir la migración, probarla con datos ficticios en PGlite sin Docker, aplicarla con permiso y comprobar que quedó igual.",
+      "enseña": "Escribir un cambio de base, probarlo con datos ficticios, aplicarlo y comprobar con huellas que quedó igual.",
+      "sirve_para": "Cualquier proyecto con Supabase"
+    },
+    {
+      "nombre": "supabase-funciones-seguras",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar al poner reglas o guardados de varias tablas dentro de Supabase: función privada con envoltorio público, una sola transacción y errores claros en español.",
+      "enseña": "Poner las reglas en la base, todo en una transacción y con mensajes de error en español.",
+      "sirve_para": "Cualquier proyecto con Supabase",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261213175009_guardar_boleta.sql"
+        },
+        {
+          "archivo": "supabase/migrations/20261213205301_traslados_y_nuevos_estudiantes.sql",
+          "funciones": [
+            "docente_actual",
+            "crear_estudiante"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "supabase-respaldo-y-restauracion",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar al crear, revisar o probar respaldos de una base de Supabase: copia completa en JSON, copia semanal cifrada en GitHub y restauración comprobada.",
+      "enseña": "Respaldo completo en JSON, copia semanal cifrada y prueba de que se puede restaurar.",
+      "sirve_para": "Cualquier proyecto con Supabase",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261219225448_soporte_cierra_autoasignacion.sql",
+          "funciones": [
+            "respaldo_completo"
+          ]
+        }
+      ],
+      "externos": [
+        "../respaldo-github/respaldo.yml",
+        "../respaldo-github/probar-restauracion.yml"
+      ]
+    },
+    {
+      "nombre": "importar-con-simulacro",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar al cargar datos desde un archivo (JSON, Excel o CSV) a una base: mostrar antes qué cambiaría, no duplicar al repetir y explicar las filas rechazadas.",
+      "enseña": "Cargar un archivo mostrando antes qué cambiaría, sin duplicar si se repite.",
+      "sirve_para": "Registro, Asistencia, inventarios",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261213211357_importar_base_escolar.sql"
+        }
+      ],
+      "recursos": [
+        "supabase-migracion-probada/scripts/arnes.mjs",
+        "supabase-permisos-por-rol/assets/plantilla-permisos.sql"
+      ]
+    },
+    {
+      "nombre": "historial-que-no-se-pisa",
+      "grupo": "Base de datos y seguridad",
+      "descripcion": "Usar cuando los cambios deben quedar registrados: quién, cuándo y por qué, anular en vez de borrar y cierres mensuales con huella SHA-256.",
+      "enseña": "Guardar quién cambió qué, anular con motivo en vez de borrar y hacer cierres mensuales con huella.",
+      "sirve_para": "Notas, expedientes, trámites",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261214152905_bitacora_respaldo_e_historial_ato.sql",
+          "funciones": [
+            "armar_bitacora_ato",
+            "guardar_bitacora_ato",
+            "generar_bitacoras_automaticas"
+          ]
+        },
+        {
+          "archivo": "supabase/migrations/20261216173040_incidencias_reac.sql",
+          "funciones": [
+            "anular_incidencia"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "nextjs-supabase-arranque",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al empezar una app Next.js con Supabase: inicio de sesión, rutas protegidas, errores claros y una sola llamada que trae toda la pantalla.",
+      "enseña": "Dejar lista una app con inicio de sesión, rutas protegidas y una sola llamada por pantalla.",
+      "sirve_para": "Asistencia, Registro web"
+    },
+    {
+      "nombre": "administrar-cuentas",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al crear, restablecer o bloquear cuentas en lote en Supabase Auth, entregar accesos en Excel o dejar entrar a personas sin correo.",
+      "enseña": "Crear, restablecer y bloquear cuentas en lote, y dejar entrar a familias con la cédula.",
+      "sirve_para": "Cualquier institución"
+    },
+    {
+      "nombre": "panel-de-soporte",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al crear un panel para que personal de apoyo asigne grupos, materias y permisos sin ser administrador.",
+      "enseña": "Un panel para que otra persona asigne grupos, materias y permisos sin ser administradora.",
+      "sirve_para": "Apps con varios roles",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261219223755_panel_soporte.sql",
+          "funciones": [
+            "soporte_actual",
+            "soporte_asignar_seccion",
+            "soporte_asignar_materia"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "excel-oficial-y-reportes",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al llenar una plantilla oficial de Excel o crear reportes de Excel por semana, mes o fechas elegidas desde una app Next.js con ExcelJS.",
+      "enseña": "Llenar una plantilla oficial de Excel y crear reportes por fechas.",
+      "sirve_para": "Boletas, actas, informes"
+    },
+    {
+      "nombre": "buzon-y-mensajes-con-plantilla",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al crear mensajería interna: buzón con familias o clientes, plantillas con código y versiones, y envíos a grupos completos.",
+      "enseña": "Mensajes internos, plantillas con versiones y envío a grupos completos.",
+      "sirve_para": "Colegios, clínicas, asociaciones",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261217203508_mensajes_predeterminados_y_difusion.sql",
+          "funciones": [
+            "buzon_render",
+            "buzon_plantilla_vigente",
+            "buzon_difundir"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "tutorial-que-sabe-que-falta",
+      "grupo": "Construcción de la app",
+      "descripcion": "Usar al crear un tutorial o primeros pasos dentro de una app que revise los datos reales y diga qué sigue.",
+      "enseña": "Un tutorial en pasos que revisa los datos reales y dice qué sigue.",
+      "sirve_para": "Cualquier app con usuarios nuevos"
+    },
+    {
+      "nombre": "asistencia-por-excepciones",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar al crear control de asistencia: todos empiezan presentes, se marcan solo excepciones, se confirma, se reabre, se justifica y se calcula el ausentismo.",
+      "enseña": "Todos empiezan presentes y solo se marcan tardías, ausencias y escapadas, con cierre, justificación y ausentismo.",
+      "sirve_para": "Sistema de asistencia",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261215153723_asistencia_y_ato_automatico.sql",
+          "funciones": [
+            "guardar_asistencia",
+            "cerrar_sesion",
+            "reabrir_sesion",
+            "resumen_asistencia"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "horario-por-lecciones",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar al trabajar con horarios de lecciones: calcular la hora final según la lección y la cantidad, contando recesos y almuerzo, sin repetir lecciones.",
+      "enseña": "Con el número de lección y la cantidad, calcular la hora final contando recesos y almuerzo.",
+      "sirve_para": "Asistencia, Horarios académicos"
+    },
+    {
+      "nombre": "alerta-temprana-automatica",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar al detectar rachas o umbrales (como 3 ausencias seguidas) para abrir un caso solo, avisar a la persona a cargo y no repetir el aviso.",
+      "enseña": "Detectar una racha, abrir el caso solo, avisar y no repetir el aviso.",
+      "sirve_para": "Estudiantes, pacientes, inventario",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261215153723_asistencia_y_ato_automatico.sql",
+          "funciones": [
+            "ausente_en",
+            "racha_ausente",
+            "revisar_ato_sesion"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "incidencias-con-reglamento",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar al registrar faltas o incidentes a partir de un reglamento oficial guardado como catálogo, con anulación por motivo.",
+      "enseña": "Registrar faltas a partir de un reglamento oficial guardado como catálogo.",
+      "sirve_para": "Registro, otros reglamentos",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261216173040_incidencias_reac.sql",
+          "funciones": [
+            "registrar_incidencia",
+            "anular_incidencia"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "traslados-con-historial",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar al mover a una persona de un grupo a otro conservando su historial y sus casos abiertos.",
+      "enseña": "Mover a un estudiante de sección sin perder su historia ni sus boletas.",
+      "sirve_para": "Registro, Asistencia",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261213205301_traslados_y_nuevos_estudiantes.sql",
+          "funciones": [
+            "buscar_estudiantes",
+            "trasladar_estudiante"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "materias-unidas-o-divididas",
+      "grupo": "Lógica escolar",
+      "descripcion": "Usar cuando una materia y su apoyo se muestran como una sola o como dos según quién las da, sin guardar ni convertir datos.",
+      "enseña": "Tratar una materia y su fortalecimiento como una sola o como dos, según quién las da.",
+      "sirve_para": "Registro, Horarios académicos",
+      "sql": [
+        {
+          "archivo": "supabase/migrations/20261226221717_matematica_fae_un_docente.sql",
+          "funciones": [
+            "asignacion_principal",
+            "asignaciones_unidas"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "bitacora-con-mapa",
+      "grupo": "Forma de trabajar",
+      "descripcion": "Usar al empezar, retomar o cerrar una sesión de trabajo en un proyecto: llevar bitácora, pendientes y traspasos, y generar un mapa para encontrar todo rápido.",
+      "enseña": "Llevar bitácora, pendientes y traspasos, con un mapa que se genera solo.",
+      "sirve_para": "Todos los proyectos"
+    },
+    {
+      "nombre": "publicar-sin-filtrar-datos",
+      "grupo": "Forma de trabajar",
+      "descripcion": "Usar antes de enviar código a un repositorio, sobre todo público: buscar claves y datos personales, enviar y comprobar que quedó publicado.",
+      "enseña": "Revisar claves y datos personales antes de enviar, y comprobar que quedó publicado.",
+      "sirve_para": "Todo proyecto con GitHub",
+      "externos": [
+        ".gitignore"
+      ]
+    }
+  ]
+}

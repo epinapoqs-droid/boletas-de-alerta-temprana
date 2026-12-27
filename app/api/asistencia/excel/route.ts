@@ -1,3 +1,4 @@
+// @skill: excel-oficial-y-reportes
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { errorJson, requireDocente, todas, type SesionDocente } from '@/lib/session';

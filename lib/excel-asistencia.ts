@@ -1,3 +1,4 @@
+// @skill: excel-oficial-y-reportes
 import type { Workbook, Worksheet } from 'exceljs';
 import { contarLecciones, nombreRango, type Estado, type RangoFechas } from '@/lib/asistencia';
 

@@ -1,3 +1,4 @@
+// @skill: materias-unidas-o-divididas
 // Pruebas de Matemática y fortalecimiento (FAE): unidas con un docente, divididas con dos. PGlite, datos ficticios.
 // Uso (fuera del repo): mkdir -p ~/pgt && cd ~/pgt && npm i @electric-sql/pglite
 //   cp <repo>/scripts/probar-matematica-fae.mjs . && node probar-matematica-fae.mjs <repo> <catalogo_materias_por_nivel_v1.2.json>

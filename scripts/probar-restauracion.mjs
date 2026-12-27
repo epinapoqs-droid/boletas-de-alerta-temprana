@@ -1,3 +1,4 @@
+// @skill: supabase-respaldo-y-restauracion
 // Prueba de restauración del respaldo completo, con datos FICTICIOS (supabase/seed.sql) en PGlite.
 // Comprueba que respaldo_completo() + scripts/restaurar-respaldo.mjs reconstruyen la base idéntica.
 //

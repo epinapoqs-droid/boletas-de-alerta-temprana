@@ -1,3 +1,4 @@
+// @skill: nextjs-supabase-arranque
 import { todas, type SesionDocente } from '@/lib/session';
 import { diasDesde, DIAS_AVISO_RESPALDO } from '@/lib/respaldo';
 import { ESTUDIANTE_COLUMNAS, aStudent, type EstudianteFila } from '@/lib/student-fields';

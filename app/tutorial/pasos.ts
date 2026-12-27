@@ -1,3 +1,4 @@
+// @skill: tutorial-que-sabe-que-falta
 'use client';
 
 // La línea del tutorial: qué va primero y qué depende de qué. Cada paso mira los datos reales

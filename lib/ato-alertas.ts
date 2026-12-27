@@ -1,3 +1,4 @@
+// @skill: alerta-temprana-automatica
 /** Catálogo de alertas de la Boleta de Alerta Temprana Oportuna. */
 export interface ATOAlerta { codigo: number; descripcion: string }
 export interface ATODimension { nombre: string; color: string; bgColor: string; alertas: ATOAlerta[] }

@@ -1,3 +1,4 @@
+// @skill: nextjs-supabase-arranque
 import { NextResponse } from 'next/server';
 import { errorJson, requireDocente } from '@/lib/session';
 import { datosMe, listarBoletas, listarEstudiantes, listarSecciones, seccionesColegio, seccionesElegibles } from '@/lib/datos-docente';

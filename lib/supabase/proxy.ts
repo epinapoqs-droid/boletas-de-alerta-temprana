@@ -1,3 +1,4 @@
+// @skill: nextjs-supabase-arranque
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SUPABASE_KEY, SUPABASE_URL } from './env';

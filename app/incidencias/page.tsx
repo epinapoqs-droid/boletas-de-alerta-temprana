@@ -1,3 +1,4 @@
+// @skill: incidencias-con-reglamento
 'use client';
 
 // Incidencias disciplinarias con el catálogo de faltas del REAC 2026 (artículos 143 y 152–157).

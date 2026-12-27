@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @skill: supabase-respaldo-y-restauracion
 // Convierte un respaldo completo (respaldo-boletas-ATO-*.json, botón "Bitácora y respaldo")
 // en un archivo SQL que vuelve a cargar todos los datos del colegio en una base de Supabase.
 //
