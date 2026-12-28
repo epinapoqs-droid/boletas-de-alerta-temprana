@@ -21,6 +21,10 @@ export const TARJETAS: Tarjeta[] = [
   { clave: 'cuenta', href: '/cuenta', label: 'Mi cuenta', icon: KeyRound, dibujo: 'cuenta.svg', etiqueta: 'Contraseña' },
 ];
 
+/** Mover estudiantes es solo de los auxiliares y la administración. */
+export const puedeMover = (me: { es_admin?: boolean; es_auxiliar?: boolean } | null) => !!(me?.es_admin || me?.es_auxiliar);
+export const tarjetasDe = (me: { es_admin?: boolean; es_auxiliar?: boolean } | null) => TARJETAS.filter(t => t.clave !== 'traslados' || puedeMover(me));
+
 export const TUTORIAL: Modulo = { clave: 'tutorial', href: '/tutorial', label: 'Tutorial', icon: CircleHelp };
 export const INICIO: Modulo = { clave: 'home', href: '/', label: 'Inicio', icon: Home };
 

@@ -376,7 +376,7 @@ function Listas({ secciones, ocupado, trabajo, avisar, fallar }: Ctx) {
   </div>;
 }
 
-// ---------- Mover estudiantes (las mismas funciones que usa cualquier docente) ----------
+// ---------- Mover estudiantes (solo auxiliares y administración) ----------
 function Traslados({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
   const [texto, setTexto] = useState('');
   const [hallados, setHallados] = useState<Hallado[] | null>(null);

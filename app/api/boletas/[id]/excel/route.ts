@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { requireDocente, errorJson } from '@/lib/session';
-import { leerBoleta } from '@/lib/boleta-detalle';
+import { leerBoleta, leerBoletaApoyo } from '@/lib/boleta-detalle';
 
 export const runtime = 'nodejs';
 
@@ -15,8 +15,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: 'Boleta no válida.' }, { status: 400 });
   const sesion = await requireDocente();
   if (sesion.error) return sesion.error;
-  const { boleta, error } = await leerBoleta(sesion.supabase, id);
+  const { boleta: propia, error } = await leerBoleta(sesion.supabase, id);
   if (error) return errorJson(error);
+  const boleta = propia ?? await leerBoletaApoyo(sesion.supabase, id);
   if (!boleta) return NextResponse.json({ error: 'No encontré esa boleta.' }, { status: 404 });
 
   const templatePath = path.join(process.cwd(), 'templates', templateName);

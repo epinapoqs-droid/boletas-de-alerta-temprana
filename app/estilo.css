@@ -197,3 +197,4 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
 @media(prefers-reduced-motion:reduce){.grado>summary>svg{transition:none}}
 .sop-da{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 20px 14px;color:var(--claro-tinta);font-size:14px}
 .apoyo-buscar{flex:1 1 280px}.ms-respaldo .apoyo-buscar input{width:100%}.apoyo-hallados{display:flex;flex:1 1 100%;flex-wrap:wrap;gap:8px;color:var(--claro-tinta);font-size:14px}.apoyo-hallados .btn{height:auto;min-height:44px}.apoyo-nota{margin:0;padding:12px 20px;color:var(--muted);font-size:14px}
+.apoyo-boletas{display:grid;gap:10px;padding:16px 20px}.apoyo-boletas h3{margin:0 0 4px;color:var(--claro-tinta);font-size:15px}.apoyo-boletas ul{margin:0;padding-left:20px}.apoyo-boletas li,.apoyo-boletas p{margin:0;color:#33495a;font-size:14px;line-height:1.5;overflow-wrap:anywhere}

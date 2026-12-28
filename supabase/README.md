@@ -49,7 +49,7 @@ Probado en PGlite: crea y edita en la sección propia; no edita boletas de otro 
 
 ## Traslados y estudiantes nuevos
 
-- **Mover de sección** (`rpc('trasladar_estudiante', { p_estudiante, p_seccion, p_motivo })`): cualquier docente activo del colegio. Cierra la matrícula vigente (`vigente = false`, `fecha_fin`, `estado = 'trasladado'`), abre otra en la sección nueva con `registrado_por` y `motivo`, y pasa a la sección nueva las boletas **abiertas** (Activada, En proceso, En espera). Las Cerradas y Eliminadas se quedan como historial. Bloquea la matrícula (`for update`) para que dos docentes no lo muevan a la vez.
+- **Mover de sección** (`rpc('trasladar_estudiante', { p_estudiante, p_seccion, p_motivo })`): solo auxiliares y administración (desde `20261228201132`). Cierra la matrícula vigente (`vigente = false`, `fecha_fin`, `estado = 'trasladado'`), abre otra en la sección nueva con `registrado_por` y `motivo`, y pasa a la sección nueva las boletas **abiertas** (Activada, En proceso, En espera). Las Cerradas y Eliminadas se quedan como historial. Bloquea la matrícula (`for update`) para que dos docentes no lo muevan a la vez.
 - **Buscar** (`rpc('buscar_estudiantes', { p_texto })`): todo el colegio, mínimo 2 letras, máximo 30 resultados, y **solo** nombre, cédula, código y sección. La ficha (contactos) y las boletas siguen protegidas por RLS: las ve solo el docente de la sección.
 - **Destinos** (`rpc('secciones_del_colegio')`): todas las secciones activas del colegio.
 - **Crear** (`rpc('crear_estudiante', { p })`): el administrador o un docente con `puede_crear_estudiantes`. Exige nombre, primer apellido y sección; rechaza una cédula que ya exista en el colegio.
@@ -273,3 +273,4 @@ Decisión del usuario (28/12/2026): los docentes de apoyo atienden adecuaciones 
 - **Solo lectura en la base:** el disparador `apoyo_no_escribe` está en todas las tablas de `public`. **Toda migración que cree una tabla termina con `select private.proteger_de_apoyo();`**.
 - **Leen por funciones:** `apoyo_secciones()`, `apoyo_estudiantes(sección)` y `exportar_asistencia(…, todas)`. No están en `private.mis_secciones()`: esa función también permite escribir.
 - **Pantalla `/apoyo`**, también para auxiliares y administración: secciones por grado, buscador, asistencia por materia y Excel.
+- **Boletas ATO:** `apoyo_boletas(sección, id)` (migración `20261228201132`) devuelve la boleta completa, sin las eliminadas; el Excel oficial sale por `/api/boletas/[id]/excel`. Las incidencias de conducta no se muestran a apoyo.

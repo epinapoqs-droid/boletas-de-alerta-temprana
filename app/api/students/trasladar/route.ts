@@ -9,7 +9,7 @@ const schema = z.object({
   motivo: z.string().trim().max(300).default(''),
 });
 
-// Mueve a un estudiante a otra sección. Lo puede hacer cualquier docente del colegio; la base cierra
+// Mueve a un estudiante a otra sección. Solo auxiliares y administración (lo comprueba la base); la base cierra
 // la matrícula vieja, abre la nueva, guarda quién lo hizo y pasa sus boletas abiertas a la sección nueva.
 export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => ({})));

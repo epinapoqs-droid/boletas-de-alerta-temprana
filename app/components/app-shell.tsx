@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { CircleHelp, Gavel, LayoutGrid, LogOut, Plus, ShieldAlert, Zap } from 'lucide-react';
 import AdminAtajos from './admin-atajos';
-import { INICIO, TARJETAS, TUTORIAL, modulosColegio } from './modulos';
+import { INICIO, TARJETAS, TUTORIAL, modulosColegio, tarjetasDe } from './modulos';
 import type { Clave, Modulo } from './modulos';
 import { useBarraRueda } from './barra-rueda';
 
@@ -56,7 +56,7 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
   const docente = !apoyo && me?.tipo_personal !== 'administrativo';
   const inicio = active === 'home';
   const colegio = modulosColegio(me);
-  const modulos = docente ? TARJETAS : TARJETAS.filter(t => t.clave === 'cuenta');
+  const modulos = docente ? tarjetasDe(me) : TARJETAS.filter(t => t.clave === 'cuenta');
   const actual = [...TARJETAS, ...colegio, TUTORIAL].find(m => m.clave === active)?.label ?? '';
   const avisosDe = (c: Clave) => c === 'asistencia' ? me?.avisos_asistencia ?? 0 : c === 'buzon' ? me?.buzon_no_leidos ?? 0 : 0;
   const avisos = docente ? avisosDe('asistencia') + avisosDe('buzon') : 0;
