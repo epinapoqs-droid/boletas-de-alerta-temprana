@@ -3,17 +3,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShell from '@/app/components/app-shell';
+import PorGrado from '@/app/components/por-grado';
 import Link from 'next/link';
-import { AlertTriangle, Bell, BookOpen, CalendarDays, Check, ChevronDown, CircleCheck, CircleX, ClipboardCheck, Clock, DoorOpen, FileCheck, Lock, Plus, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, Bell, BookOpen, CalendarDays, Check, ChevronDown, CircleCheck, CircleX, ClipboardCheck, Clock, DoorOpen, FileCheck, Lock, RotateCcw, Save, ShieldAlert, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
   ESTADO_INFO, contarLecciones, fechaLarga, horarioDe, hoyCR, leccionesOcupadas, letra, maxLecciones, nombreRango, siguiente,
-  type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type EstudianteSesion, type MateriaSeccion, type ResumenFila, type SesionFila,
+  type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type EstudianteSesion, type ResumenFila, type SesionFila,
 } from '@/lib/asistencia';
 
-type SeccionMia = { id: string; nombre: string; nivel: string; mia: boolean };
 type Vista = 'asistencia' | 'pasar' | 'resumen';
-type Base = { asignaciones: Asignacion[]; avisos: Aviso[]; bloques: Bloque[]; secciones: SeccionMia[]; lleva: boolean };
+type Base = { asignaciones: Asignacion[]; avisos: Aviso[]; bloques: Bloque[]; lleva: boolean };
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await createClient().rpc(fn, args);
@@ -28,13 +28,12 @@ async function cargarBase(todas = false): Promise<Base> {
   const sb = createClient();
   const me = await fetch('/api/me', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})) as { es_admin?: boolean; es_auxiliar?: boolean };
   const lleva = !!(me.es_admin || me.es_auxiliar);
-  const [asignaciones, avisos, bloques, secciones] = await Promise.all([
+  const [asignaciones, avisos, bloques] = await Promise.all([
     rpc<Asignacion[]>('mis_asignaciones', { p_todas: todas && lleva }),
     rpc<Aviso[]>('mis_avisos'),
     sb.from('bloques_horario').select('numero, hora_inicio, hora_fin, par').order('numero').then(r => { if (r.error) throw new Error(r.error.message); return (r.data ?? []) as Bloque[]; }),
-    rpc<SeccionMia[]>('secciones_para_elegir'),
   ]);
-  return { asignaciones, avisos, bloques, secciones: secciones.filter(s => s.mia), lleva };
+  return { asignaciones, avisos, bloques, lleva };
 }
 const mensaje = (e: unknown) => e instanceof Error ? e.message : 'Ocurrió un error.';
 
@@ -59,7 +58,7 @@ function Pastilla({ estado }: { estado: Estado }) {
 // «Asistencia» muestra y corrige una sesión, «Pasar lista» abre una nueva y «Resumen REAC» suma el período.
 // Al confirmar una sesión, la base revisa las 3 ausencias seguidas y activa la boleta ATO sola.
 export default function AsistenciaPage() {
-  const [base, setBase] = useState<Base>({ asignaciones: [], avisos: [], bloques: [], secciones: [], lleva: false });
+  const [base, setBase] = useState<Base>({ asignaciones: [], avisos: [], bloques: [], lleva: false });
   const [todas, setTodas] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(''); const [aviso, setAviso] = useState('');
@@ -73,7 +72,6 @@ export default function AsistenciaPage() {
   const [minutos, setMinutos] = useState<Record<string, (number | null)[]>>({});
   const [porLeccion, setPorLeccion] = useState<string[]>([]);
   const [nueva, setNueva] = useState<{ fecha: string; inicio: number | null; cantidad: number }>({ fecha: hoyCR(), inicio: null, cantidad: 1 });
-  const [agregar, setAgregar] = useState<{ seccion: string; materias: MateriaSeccion[] } | null>(null);
   const [grupo, setGrupo] = useState<{ estudiantes: { id: string; nombre: string; marcado: boolean }[] } | null>(null);
   // Período que se mira: 1, 2 o 0 = todo el año (solo en el resumen).
   const [periodoVista, setPeriodoVista] = useState<number | null>(null);
@@ -90,8 +88,8 @@ export default function AsistenciaPage() {
   const delPeriodo = sesiones.filter(s => !periodoVista || s.periodo === periodoVista);
   const sinConfirmar = sesiones.filter(s => s.estado !== 'cerrada');
   const secciones = useMemo(() => {
-    const m = new Map<string, { id: string; nombre: string; materias: Asignacion[] }>();
-    for (const a of base.asignaciones) { const s = m.get(a.seccion_id); if (s) s.materias.push(a); else m.set(a.seccion_id, { id: a.seccion_id, nombre: a.seccion, materias: [a] }); }
+    const m = new Map<string, { id: string; nombre: string; nivel: string; materias: Asignacion[] }>();
+    for (const a of base.asignaciones) { const s = m.get(a.seccion_id); if (s) s.materias.push(a); else m.set(a.seccion_id, { id: a.seccion_id, nombre: a.seccion, nivel: a.nivel, materias: [a] }); }
     return [...m.values()];
   }, [base.asignaciones]);
   const deLaSeccion = secciones.find(s => s.id === asig?.seccion_id)?.materias ?? [];
@@ -105,9 +103,9 @@ export default function AsistenciaPage() {
   const limpiarNueva = () => setNueva({ fecha: hoyCR(), inicio: null, cantidad: 1 });
   function aplicarBase(b: Base) {
     setBase(b); setCargando(false);
-    const primera = b.asignaciones[0];
-    if (!b.asignaciones.some(a => a.id === asigId)) { setAsigId(primera?.id ?? ''); limpiarNueva(); }
-    setPeriodoVista(prev => prev ?? primera?.periodo_actual ?? null);
+    // No se abre ninguna sección sola: se elige el grado y después la sección.
+    if (!b.asignaciones.some(a => a.id === asigId)) { setAsigId(''); limpiarNueva(); }
+    setPeriodoVista(prev => prev ?? b.asignaciones[0]?.periodo_actual ?? null);
   }
   function mostrar(d: DetalleSesion | null) {
     setDetalle(d); setPorLeccion([]);
@@ -229,10 +227,6 @@ export default function AsistenciaPage() {
   }
 
   const sinMaterias = !cargando && !base.asignaciones.length;
-  const abrirMisMaterias = () => void trabajo('secc', async () => {
-    if (!base.secciones.length) throw new Error('Primero marca tus secciones en la pestaña «Secciones» de la página principal.');
-    const s = base.secciones[0]; setAgregar({ seccion: s.id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: s.id }) });
-  });
   const abrirGrupo = () => asig && void trabajo('grupo', async () => {
     const { data, error: e } = await createClient().from('matriculas').select('estudiante_id, estudiantes(nombre_completo, apellido1)').eq('seccion_id', asig.seccion_id).eq('vigente', true);
     if (e) throw new Error(e.message);
@@ -263,20 +257,20 @@ export default function AsistenciaPage() {
       <ul>{noLeidos.slice(0, 8).map(a => <li key={a.id}><span className={`status-pill ${a.tipo === 'ato_creada' ? 'status-red' : 'status-amber'}`}>{a.tipo === 'ato_creada' ? 'Boleta activada' : 'Alerta agregada'}</span> {a.texto}</li>)}</ul></div>}
 
     {sinMaterias && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes materias</strong>
-      <span>{todas ? 'Soporte todavía no ha asignado materias a ningún docente.' : base.lleva ? 'Asigna las materias de cada docente en el Panel de soporte. Si tú también das clases, puedes tomar las tuyas aquí.' : 'Tus materias las asigna soporte (administración, auxiliares o personal administrativo). Si falta alguna, pídesela a ellos.'}</span>
-      <div className="row-actions">{base.lleva && <button className="btn primary" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={16}/> Elegir mis materias</button>}
+      <span>{todas ? 'Soporte todavía no ha asignado materias a ningún docente.' : base.lleva ? 'Las materias se asignan en el Panel de soporte; también las tuyas, si das clases.' : 'Tus secciones y materias las asignan los auxiliares. Si falta alguna, pídesela a ellos.'}</span>
+      <div className="row-actions">{base.lleva && <Link className="btn primary" href="/soporte?v=asignaciones"><Users size={16}/> Asignar materias</Link>}
         {base.lleva && <button className="btn secondary" disabled={!!ocupado} onClick={() => verTodas(!todas)}>{todas ? 'Ver solo las mías' : 'Ver todo el colegio'}</button>}</div></div></div>}
 
     {!sinMaterias && <div className="reg">
       <aside className="panel reg-secciones"><h2>Secciones</h2>
         {base.lleva && <div className="reg-ver" role="group" aria-label="Qué secciones ver"><button aria-pressed={!todas} disabled={!!ocupado} onClick={() => verTodas(false)}>Mías</button><button aria-pressed={todas} disabled={!!ocupado} onClick={() => verTodas(true)}>Todo el colegio</button></div>}
         <div className="reg-lista">{cargando && <span className="field-hint">Cargando…</span>}
-          {secciones.map(s => { const abiertas = s.materias.reduce((n, a) => n + a.abiertas, 0);
+          <PorGrado lista={secciones} abierto={s => s.id === asig?.seccion_id} nota={g => { const n = g.reduce((t, s) => t + s.materias.reduce((m, a) => m + a.abiertas, 0), 0); return n > 0 && <span className="reg-pend" title={`${n} sesión(es) sin confirmar`}>{n}</span>; }}>{g => g.map(s => { const abiertas = s.materias.reduce((n, a) => n + a.abiertas, 0);
             return <button key={s.id} aria-current={s.id === asig?.seccion_id ? 'true' : undefined} disabled={!!ocupado} onClick={() => { if (s.id !== asig?.seccion_id) elegirAsignacion(s.materias[0]); }}>
-              <strong>{s.nombre}</strong>{abiertas > 0 && <span className="reg-pend" title={`${abiertas} sesión(es) sin confirmar`}>{abiertas} <span>sin confirmar</span></span>}</button>; })}</div>
-        {base.lleva && <button className="btn secondary small-btn reg-agregar" disabled={!!ocupado} onClick={abrirMisMaterias}><Plus size={15}/> Mis materias</button>}
+              <strong>{s.nombre}</strong>{abiertas > 0 && <span className="reg-pend" title={`${abiertas} sesión(es) sin confirmar`}>{abiertas} <span>sin confirmar</span></span>}</button>; })}</PorGrado></div>
       </aside>
 
+      {!asig && !cargando && <section className="panel reg-hoja"><div className="empty-state"><div className="empty-icon"><ClipboardCheck size={22}/></div><strong>Elige una sección</strong><span>Toca el grado y después la sección para ver su asistencia o pasar lista.</span></div></section>}
       {asig && <section className="panel reg-hoja" aria-busy={trayendo}>
         <div className="reg-tabs">
           <button className={`btn ${vista === 'asistencia' ? 'primary' : 'secondary'}`} aria-pressed={vista === 'asistencia'} onClick={() => setVista('asistencia')}><CircleCheck size={18}/> Asistencia</button>
@@ -397,20 +391,6 @@ export default function AsistenciaPage() {
           </tbody></table>{trayendo ? <div className="empty-state"><span>Cargando el resumen…</span></div> : !resumen.length && <div className="empty-state"><strong>Sin sesiones confirmadas todavía</strong></div>}</div></div>}
       </section>}
     </div>}
-
-    {agregar && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>Mis materias</h2><button className="icon-button" onClick={() => setAgregar(null)}><X size={16}/></button></div>
-      <div className="modal-body"><label>Sección<select className="filter-select" value={agregar.seccion} onChange={e => { const id = e.target.value;
-        void trabajo('mat', async () => setAgregar({ seccion: id, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: id }) })); }}>
-        {base.secciones.map(s => <option key={s.id} value={s.id}>{s.nombre}{s.nivel ? ` (${s.nivel})` : ''}</option>)}</select></label>
-        <p className="field-hint">Marca las materias que das en esta sección. Primero van las del plan de estudios del nivel.</p>
-        {!agregar.materias.length && <div className="empty-state"><strong>No hay catálogo de materias</strong><span>El administrador lo carga en Administración → Catálogo de materias.</span></div>}
-        <div className="asis-checks">{agregar.materias.map(m => <label key={m.materia_id} className={`asis-check ${m.en_plan ? '' : 'fuera'}`}>
-          <input type="checkbox" checked={m.mia} disabled={!!ocupado} onChange={e => void trabajo('asig', async () => {
-            await rpc('asignar_materia', { p_seccion: agregar.seccion, p_materia: m.materia_id, p_asignar: e.target.checked });
-            setAgregar({ seccion: agregar.seccion, materias: await rpc<MateriaSeccion[]>('materias_de_seccion', { p_seccion: agregar.seccion }) }); await refrescar();
-          })}/>
-          <span><strong>{m.nombre}</strong>{m.lecciones_semana ? ` · ${m.lecciones_semana}/sem` : ''}{m.grupo ? ` · grupo ${m.grupo}` : ''}{m.otros ? <em> · también: {m.otros}</em> : ''}</span></label>)}</div></div>
-      <div className="modal-footer"><button className="btn primary" onClick={() => setAgregar(null)}><Check size={16}/> Listo</button></div></div></div>}
 
     {grupo && asig && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>Grupo dividido · {asig.seccion} {asig.materia}</h2><button className="icon-button" onClick={() => setGrupo(null)}><X size={16}/></button></div>
       <div className="modal-body"><p className="field-hint">Para talleres que se dividen (Artes Industriales / Vida Cotidiana, especialidades): marca solo tus estudiantes. Sin ninguno marcado, pasas lista a toda la sección.</p>

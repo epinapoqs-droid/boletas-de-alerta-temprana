@@ -41,10 +41,10 @@ async function pasosClases(p: Persona): Promise<Base[]> {
   const estudiantes = secciones.reduce((t, s) => t + Number(s.estudiantes ?? 0), 0);
   const listas = materias.reduce((t, m) => t + Number(m.sesiones ?? 0), 0);
   return [
-    { id: 'seccion', titulo: 'Agregar sección', para: 'Es el grupo al que le das clases. Sin sección no ves estudiantes.', hecho: secciones.length > 0, dato: n(secciones.length, 'sección', 'secciones'),
-      ...(esSoporte(p) ? { accion: { href: '/?v=sections', texto: 'Agregar sección' } } : { pedir: 'Te la asigna soporte: pídesela.' }) },
-    { id: 'materia', titulo: 'Agregar materia', para: 'Se agrega dentro de cada sección. Es lo que te deja pasar lista.', necesita: ['seccion'], hecho: materias.length > 0, dato: n(materias.length, 'materia', 'materias'),
-      ...(gestiona ? { accion: { href: '/asistencia', texto: 'Agregar materia' } } : { pedir: 'Te la asigna soporte: pídesela junto con la sección.' }) },
+    { id: 'seccion', titulo: 'Tener sección asignada', para: 'Es el grupo al que le das clases. Sin sección no ves estudiantes.', hecho: secciones.length > 0, dato: n(secciones.length, 'sección', 'secciones'),
+      ...(esSoporte(p) ? { accion: { href: '/soporte?v=asignaciones', texto: 'Asignar sección' } } : { pedir: 'Te la asignan los auxiliares: pídesela a ellos.' }) },
+    { id: 'materia', titulo: 'Tener materia asignada', para: 'Va con cada sección. Es lo que te deja pasar lista.', necesita: ['seccion'], hecho: materias.length > 0, dato: n(materias.length, 'materia', 'materias'),
+      ...(gestiona ? { accion: { href: '/soporte?v=asignaciones', texto: 'Asignar materia' } } : { pedir: 'Te la asignan los auxiliares junto con la sección.' }) },
     { id: 'estudiantes', titulo: 'Agregar estudiantes', para: 'Ya vienen con la sección. Agrega o mueve solo a quien falte.', necesita: ['seccion'], hecho: estudiantes > 0, dato: n(estudiantes, 'estudiante', 'estudiantes'),
       accion: p.puede_crear_estudiantes ? { href: '/?v=students', texto: 'Agregar estudiante' } : { href: '/?v=traslados', texto: 'Buscar estudiante' } },
     { id: 'lista', titulo: 'Pasar lista', para: 'Abres la sesión, marcas quién faltó y confirmas.', necesita: ['materia', 'estudiantes'], hecho: listas > 0, dato: n(listas, 'lista abierta', 'listas abiertas'), accion: { href: '/asistencia', texto: 'Pasar lista' } },

@@ -72,7 +72,7 @@ function Home() {
   const [studentSearch, setStudentSearch] = useState(''); const [boletaSearch, setBoletaSearch] = useState(''); const [sectionFilter, setSectionFilter] = useState('');
   const [showStudentForm, setShowStudentForm] = useState(false); const [studentEditing, setStudentEditing] = useState<string | null>(null);
   const [studentForm, setStudentForm] = useState<StudentForm>({ ...EMPTY_STUDENT, section_id: '' });
-  const [colegio, setColegio] = useState<SeccionColegio[]>([]); const [elegibles, setElegibles] = useState<Elegible[]>([]); const [filtroElegir, setFiltroElegir] = useState(''); const [cambiando, setCambiando] = useState('');
+  const [colegio, setColegio] = useState<SeccionColegio[]>([]); const [elegibles, setElegibles] = useState<Elegible[]>([]); 
   const [busqueda, setBusqueda] = useState(''); const [hallados, setHallados] = useState<Hallado[] | null>(null); const [buscando, setBuscando] = useState(false);
   const [mover, setMover] = useState<Hallado | null>(null); const [destino, setDestino] = useState(''); const [motivo, setMotivo] = useState('');
   const [nuevoOpen, setNuevoOpen] = useState(false); const [nuevoForm, setNuevoForm] = useState({ ...NUEVO_ESTUDIANTE });
@@ -181,13 +181,6 @@ function Home() {
     catch (e) { fail(e instanceof Error ? e.message : 'No se pudo crear el estudiante.'); }
     finally { setSaving(false); }
   }
-  async function marcarSeccion(e: Elegible) {
-    if (e.soy_guia) { fail('Eres el docente guía de esta sección; eso solo lo cambia el administrador.'); return; }
-    setCambiando(e.id);
-    try { await api('/api/sections/elegir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seccion_id: e.id, elegir: !e.mia }) }); notify(e.mia ? `Quitaste ${e.nombre} de tus secciones.` : `Agregaste ${e.nombre} a tus secciones.`); await loadAll(); }
-    catch (err) { fail(err instanceof Error ? err.message : 'No se pudo cambiar la sección.'); }
-    finally { setCambiando(''); }
-  }
   function toggleAlert(code: number) { setAlertCodes(current => current.includes(code) ? current.filter(item => item !== code) : [...current, code]); }
 
   // Carga inicial (va después de las funciones que usa).
@@ -208,9 +201,7 @@ function Home() {
         {hallados && !hallados.length && <Empty icon={<Search size={22}/>} title="No encontré estudiantes" detail={me?.puede_crear_estudiantes ? 'Revisa cómo lo escribiste. Si es un estudiante nuevo, agrégalo con “Nuevo estudiante”.' : 'Revisa cómo lo escribiste. Si es un estudiante nuevo, pide al administrador que lo agregue.'}/>}</div></div>
         <div className="privacy-note"><span className="privacy-dot"/><span><strong>Al mover:</strong> se cierra su matrícula en la sección vieja (queda en el historial con la fecha y quién lo hizo) y se abre en la nueva. Sus boletas abiertas pasan a la sección nueva; las cerradas se quedan como historial.</span></div></>}
 
-      {tab === 'sections' && <><MisSecciones secciones={elegibles} cargando={loading} esSoporte={esSoporte} avisar={notify} fallar={fail}/>
-        {esSoporte && <details className="ms-soporte"><summary>Soporte: marcar secciones para mí</summary><div className="panel directory-panel"><div className="toolbar"><div className="search-field"><Search size={17}/><input placeholder="Buscar sección, nivel o docente guía…" value={filtroElegir} onChange={e=>setFiltroElegir(e.target.value)}/></div><span className="result-count">{elegibles.filter(e=>e.mia).length} marcadas de {elegibles.length}</span></div>
-        <div className="table-wrap"><table><thead><tr><th/><th>SECCIÓN</th><th>NIVEL</th><th>DOCENTE GUÍA</th><th>ESTUDIANTES</th></tr></thead><tbody>{elegibles.filter(e=>!filtroElegir||`${e.nombre} ${e.nivel} ${e.guia}`.toLowerCase().includes(filtroElegir.toLowerCase())).map(e=><tr key={e.id}><td><input type="checkbox" aria-label={`Atiendo la sección ${e.nombre}`} checked={e.mia} disabled={e.soy_guia||cambiando===e.id} title={e.soy_guia?'Eres el guía de esta sección':''} onChange={()=>void marcarSeccion(e)}/></td><td><strong>{e.nombre}</strong>{e.soy_guia&&<span className="chip-admin">guía</span>}</td><td>{e.nivel||'—'}</td><td>{e.guia||'—'}</td><td>{e.estudiantes}</td></tr>)}</tbody></table>{!elegibles.length&&<Empty icon={<BookOpen size={22}/>} title="El colegio aún no tiene secciones" detail="El administrador las carga desde la base escolar."/>}</div></div></details>}</>}
+      {tab === 'sections' && <><MisSecciones secciones={elegibles} cargando={loading} esSoporte={esSoporte} avisar={notify} fallar={fail}/></>}
 
       {tab === 'students' && <><div className="page-heading"><div><div className="eyebrow">DIRECTORIO</div><h1>Estudiantes</h1><p>Estudiantes matriculados en tus secciones. Puedes corregir sus datos de contacto o moverlos a otra sección.</p></div>{me?.puede_crear_estudiantes && <button className="btn primary" onClick={()=>{setNuevoForm({ ...NUEVO_ESTUDIANTE, seccion_id: sectionFilter || sections[0]?.id || '' });setNuevoOpen(true);}}><UserPlus size={17}/> Nuevo estudiante</button>}</div>
         <div className="panel directory-panel"><Toolbar search={studentSearch} setSearch={setStudentSearch} sectionFilter={sectionFilter} setSectionFilter={setSectionFilter} sections={sections} placeholder="Buscar por nombre o identificación…" count={`${filteredStudents.length} estudiantes`}/><div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>SECCIÓN</th><th>IDENTIFICACIÓN</th><th>TELÉFONO</th><th>ENCARGADO</th><th>TEL. ENCARGADO</th><th/></tr></thead><tbody>{filteredStudents.map(s=><tr key={s.id}><td><StudentName student={s}/></td><td>{s.section_name}</td><td>{s.national_id||'—'}</td><td>{s.student_phone||'—'}</td><td>{s.guardian_name||'—'}</td><td>{s.guardian_phone||'—'}</td><td><div className="row-actions"><button className="icon-button" aria-label="Mover de sección" title="Mover a otra sección" onClick={()=>moverDesdeLista(s)}><ArrowLeftRight size={15}/></button><button className="icon-button" aria-label="Editar contacto" title="Editar datos de contacto" onClick={()=>openStudent(s)}><Settings2 size={15}/></button></div></td></tr>)}</tbody></table>{!filteredStudents.length&&<Empty icon={<Users size={22}/>} title="No hay estudiantes para mostrar" detail={students.length ? 'Ningún estudiante coincide con la búsqueda.' : 'Tus secciones aún no tienen estudiantes matriculados.'}/>}</div></div>

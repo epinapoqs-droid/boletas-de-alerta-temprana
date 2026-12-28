@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { FileJson2 } from 'lucide-react';
+import PorGrado from '@/app/components/por-grado';
 import { createClient } from '@/lib/supabase/client';
 import { hoyCR, nombrePeriodo } from '@/lib/asistencia';
 import { juntarPartes, type ParteAsistencia } from '@/lib/asistencia-json';
 
-export type SeccionDescarga = { id: string; nombre: string; sigo?: boolean };
+export type SeccionDescarga = { id: string; nombre: string; nivel: string; sigo?: boolean };
 
 // Descarga la asistencia confirmada de las secciones marcadas en un archivo JSON para el Registro Académico.
 // Docente: sus materias. todas = true (Panel de soporte): todas las materias de cada sección.
@@ -50,7 +51,9 @@ export default function DescargaRegistro({ secciones, todas = false, docente, pe
       <button type="button" className="text-button" onClick={() => setQuitadas(new Set())}>Marcar todas</button>
       {todas && secciones.some(s => s.sigo) && <button type="button" className="text-button" onClick={() => setQuitadas(new Set(secciones.filter(s => !s.sigo).map(s => s.id)))}>Solo las que sigo</button>}
       <button type="button" className="text-button" onClick={() => setQuitadas(new Set(secciones.map(s => s.id)))}>Quitar todas</button>
-      <div>{secciones.map(s => <label key={s.id}><input type="checkbox" checked={!quitadas.has(s.id)} onChange={() => cambiar(s.id)}/> {s.nombre}</label>)}</div>
+      <PorGrado lista={secciones} nota={g => <span>{g.filter(s => !quitadas.has(s.id)).length} marcadas</span>}>{(g, grado) => { const llenas = g.every(s => !quitadas.has(s.id)); return <>
+        <button type="button" className="text-button" onClick={() => setQuitadas(q => { const n = new Set(q); for (const s of g) { if (llenas) n.add(s.id); else n.delete(s.id); } return n; })}>{llenas ? 'Quitar' : 'Marcar'} todo {grado}</button>
+        <div className="dr-casillas">{g.map(s => <label key={s.id}><input type="checkbox" checked={!quitadas.has(s.id)} onChange={() => cambiar(s.id)}/> {s.nombre}</label>)}</div></>; }}</PorGrado>
     </fieldset>}
     <p>Solo lleva listas confirmadas. En el programa de la computadora: Asistencia → «Cargar de Boletas». El archivo tiene nombres y cédulas: guárdalo en un lugar protegido.</p>
   </div>;

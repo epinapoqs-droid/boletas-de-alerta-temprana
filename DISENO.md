@@ -22,6 +22,10 @@ Decisión de Carlos (25/12/2026): que SAAT siga el diseño del Registro. Reempla
 
 **Registro de asistencia** (26/12/2026, según la imagen de Carlos): secciones a la izquierda; a la derecha «Asistencia», «Pasar lista» y «Resumen REAC» sobre la misma hoja; arriba, período, sesiones y grupo dividido. En la tabla, el estado se lee en una pastilla y se cambia con «Cambiar»; abajo, los totales. Estilos `reg-*` en `app/estilo.css`.
 
+**Secciones por grado** (28/12/2026, pedido de Carlos): las secciones van dentro de su grado y todo empieza cerrado; se abre al tocarlo (`app/components/por-grado.tsx`). Se usa en Mis secciones, Asistencia, Soporte y las descargas. Asistencia no abre ninguna sección sola, salvo que se llegue desde «Pasar lista» de una tarjeta.
+
+**Quién asigna** (28/12/2026): las secciones y materias se asignan solo en el Panel de soporte (auxiliares, administración y administrativos). Ninguna otra pantalla permite elegirlas, ni siquiera a soporte.
+
 **Mis secciones** (26/12/2026): una tarjeta por sección asignada, también para el administrador, con sus materias, «Pasar lista» y «Respaldo» en Excel (semana, mes, todo el año o fechas elegidas). Estilos `ms-*`; pantalla en `app/components/mis-secciones.tsx`; Excel en `lib/excel-asistencia.ts`.
 
 **No hacer:** repetir en «Más» lo que en el inicio ya está como tarjeta; poner tablas sobre fondo oscuro; inventar cifras en el resumen.

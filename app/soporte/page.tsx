@@ -8,9 +8,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
+import PorGrado, { agrupar } from '@/app/components/por-grado';
 import DescargaRegistro from '@/app/components/descarga-registro';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeftRight, BookOpen, Check, ClipboardList, Eye, HeartHandshake, LifeBuoy, Plus, Search, Trash2, UserCog, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, BookOpen, Check, ClipboardList, Eye, FileDown, HeartHandshake, LifeBuoy, Plus, Search, Trash2, UserCog, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
   ESTADO_INFO, fechaLarga, letra, nombrePeriodo, resumenLecciones,
@@ -180,7 +181,7 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
       <div className="panel"><div className="panel-head"><div><h2>Asignar a {persona.nombre}</h2><p>Elegir una materia también le asigna la sección. «Solo la sección» le da la sección sin materia (por ejemplo, orientación).</p></div></div>
         <div className="asis-form">
           <label>Sección<select value={nueva.seccion} onChange={e => setNueva(n => ({ ...n, seccion: e.target.value, conApoyo: false }))}><option value="">Elige…</option>
-            {secciones.map(s => <option key={s.id} value={s.id}>{s.nombre}{s.nivel ? ` (${s.nivel})` : ''}</option>)}</select></label>
+            {agrupar(secciones).map(([grado, g]) => <optgroup key={grado} label={grado}>{g.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</optgroup>)}</select></label>
           <label>Materia<select value={nueva.materia} onChange={e => setNueva(n => ({ ...n, materia: e.target.value, conApoyo: false }))}><option value="">Solo la sección</option>
             {activas.map(m => <option key={m.id} value={m.id}>{m.nombre} ({m.codigo})</option>)}</select></label>
           <button className="btn primary" disabled={!!ocupado || !nueva.seccion} onClick={() => void (apoyo && nueva.conApoyo ? asignarVarias(nueva.seccion, [nueva.materia, apoyo.id], true) : nueva.materia ? asignarMateria(nueva.seccion, nueva.materia, true) : asignarSeccion(nueva.seccion, true))}>
@@ -251,11 +252,6 @@ function Materias({ materias, ocupado, trabajo, refrescarComunes }: Ctx) {
 
 // ---------- Secciones que sigo (filtro de trabajo) ----------
 function SeccionesQueSigo({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
-  const niveles = useMemo(() => {
-    const g = new Map<string, Seccion[]>();
-    for (const s of secciones) g.set(s.nivel || 'Sin nivel', [...(g.get(s.nivel || 'Sin nivel') ?? []), s]);
-    return [...g.entries()];
-  }, [secciones]);
   const seguir = (ids: string[], si: boolean) => trabajo('seguir', async () => {
     const n = await rpc<number>('soporte_secciones_elegir', { p_secciones: ids, p_seguir: si }); await refrescarComunes();
     return si ? `${n} sección(es) agregada(s) a las que sigues.` : `${n} sección(es) quitada(s).`;
@@ -264,13 +260,12 @@ function SeccionesQueSigo({ secciones, ocupado, trabajo, refrescarComunes }: Ctx
   return <div className="panel"><div className="panel-head"><div><h2>Secciones que sigo</h2>
     <p>Marca las secciones que atiendes. Es solo para ordenar tu trabajo: en «Listas de asistencia» aparecen primero. No cambia lo que puedes ver.</p></div>
     <span className="result-count">{secciones.filter(s => s.sigo).length} de {secciones.length}</span></div>
-    {niveles.map(([nivel, lista]) => { const todas = lista.every(s => s.sigo);
-      return <div key={nivel} className="sop-nivel"><div className="toolbar"><strong>{nivel}</strong>
-        <button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void seguir(lista.map(s => s.id), !todas)}>{todas ? 'Desmarcar el nivel' : 'Marcar todo el nivel'}</button></div>
+    <PorGrado lista={secciones} nota={g => <span>{g.filter(s => s.sigo).length} marcadas</span>}>{lista => { const todas = lista.every(s => s.sigo);
+      return <><button className="btn secondary small-btn" disabled={!!ocupado} onClick={() => void seguir(lista.map(s => s.id), !todas)}>{todas ? 'Desmarcar el grado' : 'Marcar todo el grado'}</button>
         <div className="asis-checks sop-secciones">{lista.map(s => <label key={s.id} className="asis-check">
           <input type="checkbox" checked={s.sigo} disabled={!!ocupado} onChange={e => void seguir([s.id], e.target.checked)}/>
           <span><strong>{s.nombre}</strong> · {s.estudiantes} est. · {s.materias} materia(s){s.guia ? ` · guía: ${s.guia}` : ''}
-            {s.sesiones_abiertas ? <b className="asis-pend"> · {s.sesiones_abiertas} sin confirmar</b> : ''}{s.ultima_lista ? <em> · última lista {fechaLarga(s.ultima_lista)}</em> : ''}</span></label>)}</div></div>; })}
+            {s.sesiones_abiertas ? <b className="asis-pend"> · {s.sesiones_abiertas} sin confirmar</b> : ''}{s.ultima_lista ? <em> · última lista {fechaLarga(s.ultima_lista)}</em> : ''}</span></label>)}</div></>; }}</PorGrado>
   </div>;
 }
 
@@ -307,9 +302,8 @@ function Listas({ secciones, ocupado, trabajo, avisar, fallar }: Ctx) {
   const abrir = (id: string) => trabajo('det', async () => { setDetalle(await rpc<DetalleSesion>('detalle_sesion', { p_sesion: id })); });
 
   return <div className="asis-main">
-    {conListas.length > 0 && <DescargaRegistro secciones={conListas} todas docente="" avisar={avisar} fallar={fallar}/>}
-    <div className="panel"><div className="toolbar"><strong>Sección:</strong>
-      {visibles.map(s => <button key={s.id} className={`btn small-btn ${s.id === secId ? 'primary' : 'secondary'}`} onClick={() => setSecId(s.id)}>{s.nombre}{s.sesiones_abiertas ? ` (${s.sesiones_abiertas} sin confirmar)` : ''}</button>)}
+    {conListas.length > 0 && <details className="grado ms-descargas"><summary><FileDown size={18} aria-hidden="true"/><strong>Descargar asistencia</strong><span>Archivo para el Registro Académico</span></summary><div className="grado-cuerpo"><DescargaRegistro secciones={conListas} todas docente="" avisar={avisar} fallar={fallar}/></div></details>}
+    <div className="panel"><PorGrado lista={visibles} abierto={s => s.id === secId} nota={g => { const n = g.reduce((t, s) => t + s.sesiones_abiertas, 0); return n > 0 && <span className="reg-pend">{n} sin confirmar</span>; }}>{g => <div className="toolbar">{g.map(s => <button key={s.id} className={`btn small-btn ${s.id === secId ? 'primary' : 'secondary'}`} onClick={() => setSecId(s.id)}>{s.nombre}{s.sesiones_abiertas ? ` (${s.sesiones_abiertas} sin confirmar)` : ''}</button>)}</div>}</PorGrado><div className="toolbar">
       {seguidas.length > 0 && <button className="text-button" onClick={() => setVerTodas(t => !t)}>{verTodas ? 'Solo las que sigo' : 'Ver todas las secciones'}</button>}
       {!seguidas.length && <span className="field-hint">Marca tus secciones en «Secciones que sigo» para ver solo esas.</span>}</div></div>
 
