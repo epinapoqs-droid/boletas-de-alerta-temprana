@@ -264,3 +264,12 @@ Decisión del usuario (28/12/2026): primero se carga qué materia da cada docent
 
 - **`docentes.materias`** (códigos): guía para el Panel de soporte, no un permiso. Al asignar una sección, la materia del docente ya sale elegida. Entra sola en `respaldo_completo()`.
 - **`soporte_materias_docentes()`** y **`soporte_fijar_materias(docente, códigos)`:** solo admin, auxiliares y administrativos.
+
+## Docentes de apoyo (migración `20261228200505_docentes_de_apoyo.sql`)
+
+Decisión del usuario (28/12/2026): los docentes de apoyo atienden adecuaciones en todo el colegio. Ven y descargan; no cambian nada.
+
+- **`docentes.tipo_personal = 'apoyo'`**, sin combinar con administrador, auxiliar, crear estudiantes ni respaldo (`check`). Se marca en `/admin`.
+- **Solo lectura en la base:** el disparador `apoyo_no_escribe` está en todas las tablas de `public`. **Toda migración que cree una tabla termina con `select private.proteger_de_apoyo();`**.
+- **Leen por funciones:** `apoyo_secciones()`, `apoyo_estudiantes(sección)` y `exportar_asistencia(…, todas)`. No están en `private.mis_secciones()`: esa función también permite escribir.
+- **Pantalla `/apoyo`**, también para auxiliares y administración: secciones por grado, buscador, asistencia por materia y Excel.

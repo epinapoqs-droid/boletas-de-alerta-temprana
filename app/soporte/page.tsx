@@ -189,11 +189,12 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
       {filtradas.map(p => <button key={p.id} className={`asis-materia ${p.id === sel ? 'active' : ''}`} onClick={() => elegirPersona(p.id)}>
         <strong>{p.nombre}</strong>{da[p.id] && <span>{da[p.id].map(c => materias.find(m => m.codigo === c)?.nombre ?? c).join(', ')}</span>}
         <span>{p.secciones} sección(es) · {p.materias} materia(s){p.guia_de ? ` · guía de ${p.guia_de}` : ''}</span>
-        {(p.es_admin || p.es_auxiliar || p.tipo_personal === 'administrativo') && <span>{[p.es_admin && 'Administrador', p.es_auxiliar && 'Auxiliar', p.tipo_personal === 'administrativo' && 'Administrativo'].filter(Boolean).join(' · ')}</span>}
+        {(p.es_admin || p.es_auxiliar || p.tipo_personal !== 'docente') && <span>{[p.es_admin && 'Administrador', p.es_auxiliar && 'Auxiliar', p.tipo_personal === 'administrativo' && 'Administrativo', p.tipo_personal === 'apoyo' && 'Docente de apoyo'].filter(Boolean).join(' · ')}</span>}
       </button>)}
     </aside>
 
-    {persona && <section className="asis-main">
+    {persona?.tipo_personal === 'apoyo' && <section className="asis-main"><div className="panel"><div className="empty-state"><strong>{persona.nombre} es docente de apoyo</strong><span>Ya ve todas las secciones en «Apoyo», solo para consultar y descargar. No lleva materias.</span></div></div></section>}
+    {persona && persona.tipo_personal !== 'apoyo' && <section className="asis-main">
       <div className="panel"><div className="panel-head"><div><h2>Asignar a {persona.nombre}</h2><p>Elegir una materia también le asigna la sección. «Solo la sección» le da la sección sin materia (por ejemplo, orientación).</p></div></div>
         <div className="sop-da"><strong>Materias que da:</strong>{suMateria.map(m => <span key={m.id} className="asis-chip">{m.nombre}
             <button className="text-button" aria-label={`Quitar ${m.nombre} de las materias que da`} disabled={!!ocupado} onClick={() => void fijarMaterias((da[sel] ?? []).filter(c => c !== m.codigo))}><X size={13}/></button></span>)}

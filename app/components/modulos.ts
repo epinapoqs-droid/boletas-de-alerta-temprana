@@ -1,10 +1,10 @@
 import {
-  ArrowLeftRight, BookOpen, ClipboardCheck, FileClock, Gavel, HeartHandshake, Home, CircleHelp, KeyRound, LifeBuoy, Mail, ShieldAlert, UserCog, Users,
+  ArrowLeftRight, BookOpen, ClipboardCheck, FileClock, Gavel, HeartHandshake, Home, CircleHelp, HandHelping, KeyRound, LifeBuoy, Mail, ShieldAlert, UserCog, Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type Clave = 'home' | 'boletas' | 'incidencias' | 'asistencia' | 'buzon' | 'students' | 'sections' | 'traslados'
-  | 'encargados' | 'soporte' | 'admin' | 'respaldo' | 'cuenta' | 'tutorial';
+  | 'encargados' | 'soporte' | 'apoyo' | 'admin' | 'respaldo' | 'cuenta' | 'tutorial';
 export type Modulo = { clave: Clave; href: string; label: string; icon: LucideIcon };
 /** Tarjeta del inicio. El dibujo está en public/ilustraciones (proporción 9:4). */
 export type Tarjeta = Modulo & { dibujo: string; etiqueta: string };
@@ -29,6 +29,7 @@ export function modulosColegio(me: { es_admin: boolean; es_auxiliar?: boolean; p
   if (!me) return [];
   const lista: (Modulo & { ver: boolean })[] = [
     { clave: 'soporte', href: '/soporte', label: 'Soporte', icon: LifeBuoy, ver: !!(me.es_admin || me.es_auxiliar || me.tipo_personal === 'administrativo') },
+    { clave: 'apoyo', href: '/apoyo', label: 'Apoyo', icon: HandHelping, ver: !!(me.es_admin || me.es_auxiliar || me.tipo_personal === 'apoyo') },
     { clave: 'encargados', href: '/admin/encargados', label: 'Encargados', icon: HeartHandshake, ver: !!(me.es_admin || me.es_auxiliar) },
     { clave: 'admin', href: '/admin', label: 'Administración', icon: UserCog, ver: me.es_admin },
     { clave: 'respaldo', href: '/respaldo', label: 'Respaldo', icon: FileClock, ver: !!me.puede_respaldar },

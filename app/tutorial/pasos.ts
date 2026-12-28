@@ -64,7 +64,7 @@ async function pasosColegio(p: Persona): Promise<Base[]> {
   ]);
   const estudiantes = secciones.reduce((t, s) => t + Number(s.estudiantes ?? 0), 0);
   const activas = materias.filter(m => m.activo).length;
-  const docentes = personas.filter(x => x.tipo_personal !== 'administrativo'); const listos = docentes.filter(d => d.materias > 0).length;
+  const docentes = personas.filter(x => x.tipo_personal === 'docente'); const listos = docentes.filter(d => d.materias > 0).length;
   const soloAdmin = 'Esto lo hace el administrador.';
   return [
     { id: 'base', titulo: 'Cargar secciones y estudiantes', para: 'Vienen juntos en la base escolar que exporta el Registro, con los docentes.', hecho: secciones.length > 0 && estudiantes > 0, dato: `${n(secciones.length, 'sección', 'secciones')} y ${n(estudiantes, 'estudiante', 'estudiantes')}`,

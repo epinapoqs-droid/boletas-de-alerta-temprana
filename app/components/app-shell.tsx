@@ -51,8 +51,9 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
     return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('pointerdown', fuera); };
   }, [abierto]);
 
-  // Personal administrativo: no da clases; su trabajo está en el Panel de soporte.
-  const docente = me?.tipo_personal !== 'administrativo';
+  // Sin clases: el personal administrativo trabaja en el Panel de soporte; los docentes de apoyo, en /apoyo.
+  const apoyo = me?.tipo_personal === 'apoyo';
+  const docente = !apoyo && me?.tipo_personal !== 'administrativo';
   const inicio = active === 'home';
   const colegio = modulosColegio(me);
   const modulos = docente ? TARJETAS : TARJETAS.filter(t => t.clave === 'cuenta');
@@ -69,10 +70,10 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
 
   return <div className={`marco ${inicio ? 'marco-inicio' : ''}`}>
     {!inicio && <header className="franja">
-      <Link href={docente ? '/' : '/soporte'} className="franja-marca" aria-label="SAAT, ir al inicio"><ShieldAlert size={20} aria-hidden="true" /> SAAT</Link>
+      <Link href={docente ? '/' : apoyo ? '/apoyo' : '/soporte'} className="franja-marca" aria-label="SAAT, ir al inicio"><ShieldAlert size={20} aria-hidden="true" /> SAAT</Link>
       <span className="franja-lugar">{actual}</span>
       <span className="franja-colegio">{me?.colegio || 'Conectando…'}</span>
-      {active !== 'tutorial' && <Link className="franja-ayuda" href={colegio.some(m => m.clave === active) ? '/tutorial?linea=colegio' : '/tutorial'}><CircleHelp size={18} aria-hidden="true" /> Ayuda</Link>}
+      {active !== 'tutorial' && !apoyo && <Link className="franja-ayuda" href={colegio.some(m => m.clave === active) ? '/tutorial?linea=colegio' : '/tutorial'}><CircleHelp size={18} aria-hidden="true" /> Ayuda</Link>}
     </header>}
 
     <main className={inicio ? 'inicio' : 'content-wrap'}>{children}</main>
@@ -83,7 +84,7 @@ export default function AppShell({ active, me: meProp, onNuevaBoleta, children }
       {abierto && <div className="mas" id="menu-mas">
         <div className="mas-grupos">
           {/* En el inicio ya están a la vista como tarjetas. */}
-          {!inicio && <div><div className="mas-titulo">{docente ? 'Módulos' : 'Mi cuenta'}</div>{modulos.map(fila)}{fila(TUTORIAL)}</div>}
+          {!inicio && <div><div className="mas-titulo">{docente ? 'Módulos' : 'Mi cuenta'}</div>{modulos.map(fila)}{!apoyo && fila(TUTORIAL)}</div>}
           {docente && colegio.length > 0 && <div className="mas-colegio"><div className="mas-titulo">Colegio</div>{colegio.map(fila)}</div>}
           {me?.es_admin && <div><div className="mas-titulo">Administrador</div><button type="button" className="mas-fila" onClick={() => { cerrar(); setAtajos(true); }}><Zap size={17} aria-hidden="true" /> <span>Todos los atajos</span></button></div>}
         </div>

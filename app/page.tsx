@@ -88,6 +88,7 @@ function Home() {
 
   function aplicar(r: Cargado) {
     if (r.ok && r.me.tipo_personal === 'administrativo') { router.replace('/soporte'); return; }
+    if (r.ok && r.me.tipo_personal === 'apoyo') { router.replace('/apoyo'); return; }
     if (r.ok) { setMe(r.me); setSections(r.sections); setStudents(r.students); setBoletas(r.boletas); setColegio(r.colegio); setElegibles(r.elegibles); }
     else if (r.familia) { window.location.replace('/familia'); return; }
     else if (r.noDocente) setNoDocente(r.error);
