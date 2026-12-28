@@ -8,6 +8,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/app/components/app-shell';
+import DescargaRegistro from '@/app/components/descarga-registro';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeftRight, BookOpen, Check, ClipboardList, Eye, HeartHandshake, LifeBuoy, Plus, Search, Trash2, UserCog, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -81,7 +82,7 @@ function Soporte() {
     finally { setOcupado(''); }
   }
   async function refrescarComunes() { const { s, m } = await recargarComunes(); setSecciones(s); setMaterias(m); }
-  const ctx = { secciones, materias, ocupado, trabajo, refrescarComunes };
+  const ctx = { secciones, materias, ocupado, trabajo, refrescarComunes, avisar: setAviso, fallar: setError };
 
   return <AppShell active="soporte">
     <div className="page-heading"><div><div className="eyebrow">SOPORTE</div><h1>Panel de soporte</h1>
@@ -106,7 +107,7 @@ function Soporte() {
   </AppShell>;
 }
 
-type Ctx = { secciones: Seccion[]; materias: Materia[]; ocupado: string; trabajo: (e: string, f: () => Promise<string | void>) => Promise<void>; refrescarComunes: () => Promise<void> };
+type Ctx = { secciones: Seccion[]; materias: Materia[]; ocupado: string; trabajo: (e: string, f: () => Promise<string | void>) => Promise<void>; refrescarComunes: () => Promise<void>; avisar: (m: string) => void; fallar: (m: string) => void };
 
 // ---------- Asignaciones: docente → secciones y materias ----------
 function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes }: Ctx) {
@@ -274,7 +275,8 @@ function SeccionesQueSigo({ secciones, ocupado, trabajo, refrescarComunes }: Ctx
 }
 
 // ---------- Listas de asistencia por sección ----------
-function Listas({ secciones, ocupado, trabajo }: Ctx) {
+function Listas({ secciones, ocupado, trabajo, avisar, fallar }: Ctx) {
+  const conListas = secciones.filter(s => s.ultima_lista);
   const seguidas = secciones.filter(s => s.sigo);
   const [verTodas, setVerTodas] = useState(false);
   const visibles = verTodas || !seguidas.length ? secciones : seguidas;
@@ -305,6 +307,7 @@ function Listas({ secciones, ocupado, trabajo }: Ctx) {
   const abrir = (id: string) => trabajo('det', async () => { setDetalle(await rpc<DetalleSesion>('detalle_sesion', { p_sesion: id })); });
 
   return <div className="asis-main">
+    {conListas.length > 0 && <DescargaRegistro secciones={conListas} todas docente="" avisar={avisar} fallar={fallar}/>}
     <div className="panel"><div className="toolbar"><strong>Sección:</strong>
       {visibles.map(s => <button key={s.id} className={`btn small-btn ${s.id === secId ? 'primary' : 'secondary'}`} onClick={() => setSecId(s.id)}>{s.nombre}{s.sesiones_abiertas ? ` (${s.sesiones_abiertas} sin confirmar)` : ''}</button>)}
       {seguidas.length > 0 && <button className="text-button" onClick={() => setVerTodas(t => !t)}>{verTodas ? 'Solo las que sigo' : 'Ver todas las secciones'}</button>}

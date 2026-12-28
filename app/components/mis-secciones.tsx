@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, BookOpen, ClipboardCheck, FileDown, Users } from 'lucide-react';
+import DescargaRegistro from '@/app/components/descarga-registro';
 import { createClient } from '@/lib/supabase/client';
 import { fechaLarga, hoyCR, rangoDe, type Asignacion, type Atajo, type RangoFechas } from '@/lib/asistencia';
 
@@ -61,6 +62,7 @@ export default function MisSecciones({ secciones, cargando, esSoporte, avisar, f
       <button className="btn primary" disabled={!!bajando || malas} onClick={() => void bajar()}><FileDown size={17}/> {bajando === 'todas' ? 'Preparando…' : 'Descargar todas'}</button>
       <p aria-live="polite">{malas ? 'Revisa las fechas: la primera debe ser anterior o igual a la última.' : `${fechas ? `Del ${fechaLarga(fechas.desde)} al ${fechaLarga(fechas.hasta)}.` : 'Todas las listas del año.'} Para una sola sección, usa «Respaldo» en su tarjeta.`}</p>
     </div>}
+    {!espera && listas > 0 && <DescargaRegistro secciones={mias.filter(s => materias.some(m => m.seccion_id === s.id && m.sesiones > 0))} docente={materias.find(m => m.docente)?.docente ?? ''} periodoInicial={materias[0]?.periodo_actual} avisar={avisar} fallar={fallar}/>}
     {error && <div className="asis-nota"><AlertTriangle size={15}/> {error}</div>}
     {!espera && !mias.length && <div className="panel"><div className="empty-state"><div className="empty-icon"><BookOpen size={22}/></div><strong>Todavía no tienes secciones</strong><span>{esSoporte ? 'Asígnatelas en el Panel de soporte.' : 'Pide a soporte (administración o auxiliares) que te asigne tus secciones y materias.'}</span></div></div>}
     {!espera && <div className="ms-lista">{mias.map(s => {

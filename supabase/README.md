@@ -248,3 +248,12 @@ Decisión del usuario (26/12/2026): de 7.º a 9.º, si el **mismo docente** da M
 - **`mis_asignaciones` y `soporte_asistencia_seccion`:** columna nueva `unificada`; FAE queda oculta y suma sus lecciones a Matemática. **`sesiones_de`** incluye las sesiones de FAE del mismo docente. **`abrir_sesion`** guarda en Matemática y no repite día y bloque.
 - **Sin cambios:** resumen REAC, racha de 3 ausencias, boleta ATO y portal de la familia (ya sumaban las dos).
 - **Pruebas:** `scripts/probar-matematica-fae.mjs` (26 casos).
+
+## Descargar la asistencia para el Registro Académico (migración `20261228190620_exportar_asistencia.sql`)
+
+Decisión del usuario (28/12/2026): un docente que usa Boletas y también el Registro Académico no debe pasar lista dos veces.
+
+- **`exportar_asistencia(sección, todas, período, desde, hasta)`:** devuelve en JSON las listas **confirmadas** de una sección. Docente: solo sus materias. `todas = true`: solo administrador y auxiliares (42501 si no). Es una función porque el auxiliar no ve la tabla `estudiantes` y el archivo lleva la cédula. No guarda nada.
+- **Pantallas:** «Para el Registro Académico» en Mis secciones y en Soporte → Listas de asistencia, con casillas por sección. Pide una sección a la vez y las junta en el navegador (`lib/asistencia-json.ts`, formato `asistencia-mep` 1.0.0).
+- **En el Registro:** Asistencia → «Cargar de Boletas» (`lib/asistencia-importar.ts`). Si cambia el formato, cambiar los dos.
+- **Pruebas:** `scripts/probar-exportar-asistencia.mjs`.
