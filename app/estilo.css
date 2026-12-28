@@ -195,3 +195,4 @@ body,h1,h2,h3,strong{font-family:var(--letra),"Segoe UI",Arial,sans-serif}
 .reg-lista button strong{white-space:nowrap}.reg-lista .reg-pend span{display:none}
 .reg-lista .grado>summary{gap:2px 8px;padding:8px 10px}.reg-lista .grado-cuerpo{padding:4px 8px 10px}
 @media(prefers-reduced-motion:reduce){.grado>summary>svg{transition:none}}
+.sop-da{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 20px 14px;color:var(--claro-tinta);font-size:14px}

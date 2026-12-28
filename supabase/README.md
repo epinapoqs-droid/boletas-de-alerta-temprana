@@ -257,3 +257,10 @@ Decisión del usuario (28/12/2026): un docente que usa Boletas y también el Reg
 - **Pantallas:** «Para el Registro Académico» en Mis secciones y en Soporte → Listas de asistencia, con casillas por sección. Pide una sección a la vez y las junta en el navegador (`lib/asistencia-json.ts`, formato `asistencia-mep` 1.0.0).
 - **En el Registro:** Asistencia → «Cargar de Boletas» (`lib/asistencia-importar.ts`). Si cambia el formato, cambiar los dos.
 - **Pruebas:** `scripts/probar-exportar-asistencia.mjs`.
+
+## Materias que da cada docente (migración `20261228195100_materias_del_docente.sql`)
+
+Decisión del usuario (28/12/2026): primero se carga qué materia da cada docente; las secciones se asignan después.
+
+- **`docentes.materias`** (códigos): guía para el Panel de soporte, no un permiso. Al asignar una sección, la materia del docente ya sale elegida. Entra sola en `respaldo_completo()`.
+- **`soporte_materias_docentes()`** y **`soporte_fijar_materias(docente, códigos)`:** solo admin, auxiliares y administrativos.
