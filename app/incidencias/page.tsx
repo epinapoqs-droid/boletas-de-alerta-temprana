@@ -1,4 +1,11 @@
 // @skill: incidencias-con-reglamento
+/*
+ * ÍNDICE: busca «MARK» y el título. Lo escribe scripts/mapa-codigo.mjs.
+ * - Tipos y utilidades
+ * - Pantalla de incidencias: estado y carga
+ * - Registrar y anular
+ * - Filtros y lista
+ */
 'use client';
 
 // Incidencias disciplinarias con el catálogo de faltas del REAC 2026 (artículos 143 y 152–157).
@@ -11,6 +18,7 @@ import AppShell from '@/app/components/app-shell';
 import { createClient } from '@/lib/supabase/client';
 import { CATEGORIAS, COLOR_CATEGORIA, type Categoria } from '@/lib/faltas-reac';
 
+// MARK: Tipos y utilidades
 type Falta = { codigo: string; categoria: Categoria; descripcion: string; ejemplos: string[]; rebajo_conducta: number; suspension: boolean; dias_suspension: number | null; accion_correctiva: string; articulo: number };
 type Estudiante = { id: string; first_name: string; first_surname: string; second_surname: string; section_id: string; section_name: string; student_number: string };
 type Incidencia = {
@@ -29,6 +37,7 @@ function Pill({ c }: { c: Categoria }) {
   return <span className="cat-pill" style={{ background: k.bg, color: k.text, borderColor: k.border }}><i style={{ background: k.dot }} />{c}</span>;
 }
 
+// MARK: Pantalla de incidencias: estado y carga
 export default function IncidenciasPage() {
   const [faltas, setFaltas] = useState<Falta[]>([]); const [estudiantes, setEstudiantes] = useState<Estudiante[]>([]);
   const [lista, setLista] = useState<Incidencia[] | null>(null); const [yo, setYo] = useState<{ id: string; admin: boolean } | null>(null);
@@ -82,6 +91,7 @@ export default function IncidenciasPage() {
   const acumulado = est ? vigentes.filter(i => i.estudiante_id === est).reduce((n, i) => n + i.rebajo_conducta, 0) : 0;
   const elegida = porCodigo.get(falta);
 
+  // MARK: Registrar y anular
   function nueva() { setSeccion(fSeccion); setEst(''); setFecha(hoy()); setCat('Muy Leve'); setFalta(''); setDetalle(''); setResultado(null); setAbierto(true); }
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
@@ -124,6 +134,7 @@ export default function IncidenciasPage() {
         <span className="cat-dot" style={{ background: k.dot }}/><strong>{n}</strong><small>{c}</small></button>; })}</div>
 
     <div className="panel directory-panel">
+      {/* MARK: Filtros y lista */}
       <div className="toolbar">
         <label className="search-field"><Search size={16}/><input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar estudiante" aria-label="Buscar estudiante"/></label>
         <label className="filter-select"><Users size={15}/><select value={fSeccion} onChange={e => setFSeccion(e.target.value)} aria-label="Sección"><option value="">Todas mis secciones</option>{secciones.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>

@@ -56,6 +56,14 @@ npm run dev                  # http://localhost:3002
 
 `templates/BOLETAATOFERTAIIICICLOYEDUCDIVERSIFICADA (6).xlsx` es la plantilla vacía oficial de la boleta ATO (sin datos de estudiantes).
 
+## Mapa del código
+
+[`MAPA-CODIGO.md`](MAPA-CODIGO.md) relaciona cada pantalla con sus rutas, funciones y tablas, y dice en qué línea nace cada mensaje de error. Empezar por ahí para ubicar una falla.
+
+- `npm run mapa` lo actualiza, junto con el índice de los archivos que tienen etiquetas `// MARK: Título`.
+- `npm run mapa:revisar` avisa si quedó viejo.
+- Al agregar una parte nueva a un archivo de más de 200 líneas, ponerle su etiqueta.
+
 ## Índice de skills
 
 El código es la fuente de skills reutilizables para Claude. [`skills/INDICE.md`](skills/INDICE.md) dice cuáles son, su estado y de qué archivos salen.

@@ -1,4 +1,15 @@
 // @skill: asistencia-por-excepciones
+/*
+ * ÍNDICE: busca «MARK» y el título. Lo escribe scripts/mapa-codigo.mjs.
+ * - Tipos y carga de datos
+ * - Estados de asistencia
+ * - Pantalla de asistencia: estado y carga
+ * - Elegir sección, materia y sesión
+ * - Marcar, guardar y reabrir
+ * - Ver y corregir una sesión
+ * - Pasar lista
+ * - Resumen REAC
+ */
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +23,7 @@ import {
   type Asignacion, type Aviso, type Bloque, type DetalleSesion, type Estado, type EstudianteSesion, type ResumenFila, type SesionFila,
 } from '@/lib/asistencia';
 
+// MARK: Tipos y carga de datos
 type Vista = 'asistencia' | 'pasar' | 'resumen';
 type Base = { asignaciones: Asignacion[]; avisos: Aviso[]; bloques: Bloque[]; lleva: boolean };
 
@@ -44,6 +56,7 @@ async function traerMateria(asignacion: string, periodo: number | null) {
 }
 const periodo = (p: number | null) => p ? `Período ${p}` : 'año';
 
+// MARK: Estados de asistencia
 // Cómo se lee cada estado en la tabla, en «Cambiar» y en los totales.
 const CORTO: Record<Estado, string> = { P: 'Presente', PN: 'Presente, no trabajó', T: 'Tardía', AI: 'Ausente', J: 'Justificada', E: 'Escapada' };
 const PLURAL: Record<Estado, string> = { P: 'Presentes', PN: 'No trabajaron', T: 'Tardías', AI: 'Ausentes', J: 'Justificadas', E: 'Escapadas' };
@@ -54,6 +67,7 @@ function Pastilla({ estado }: { estado: Estado }) {
   return <span className={`reg-pastilla ${ESTADO_INFO[estado].clase}`}><I size={17} aria-hidden="true"/> {CORTO[estado]}</span>;
 }
 
+// MARK: Pantalla de asistencia: estado y carga
 // Registro de asistencia: a la izquierda las secciones; a la derecha la sesión con el estado de cada estudiante.
 // «Asistencia» muestra y corrige una sesión, «Pasar lista» abre una nueva y «Resumen REAC» suma el período.
 // Al confirmar una sesión, la base revisa las 3 ausencias seguidas y activa la boleta ATO sola.
@@ -162,6 +176,7 @@ export default function AsistenciaPage() {
   const hayMixtos = Object.values(marcas).some(l => new Set(l).size > 1);
 
   // Antes de salir de una sesión con marcas sin guardar.
+  // MARK: Elegir sección, materia y sesión
   const puedoSalir = () => !cambiados.length || window.confirm(`Tienes ${cambiados.length} cambio(s) sin guardar en esta lista. ¿Salir sin guardarlos?`);
   function elegirAsignacion(a: Asignacion) {
     if (a.id === asigId || !puedoSalir()) return;
@@ -192,6 +207,7 @@ export default function AsistenciaPage() {
     void trabajo('det', async () => { mostrar(await traerDetalle(id)); setVista('asistencia'); });
   }
 
+  // MARK: Marcar, guardar y reabrir
   function marcar(est: string, i: number) {
     if (!editable) return;
     setMarcas(m => { const l = [...(m[est] ?? [])]; l[i] = siguiente(l[i] ?? 'P', detalle?.es_apoyo); return { ...m, [est]: l }; });
@@ -294,6 +310,7 @@ export default function AsistenciaPage() {
         {vista === 'asistencia' && !trayendo && !detalle && <div className="empty-state"><div className="empty-icon"><ClipboardCheck size={22}/></div><strong>{sesiones.length ? `Sin sesiones en el ${periodo(periodoVista)}` : 'Todavía no hay sesiones'}</strong>
           <span>{asig.mia ? 'Pasa la primera lista de esta sección.' : `La lista la pasa ${asig.docente}.`}</span>
           {asig.mia && <button className="btn primary" onClick={() => setVista('pasar')}><ClipboardCheck size={16}/> Pasar lista</button>}</div>}
+        {/* MARK: Ver y corregir una sesión */}
         {vista === 'asistencia' && !trayendo && detalle && <>
           {detalle.motivo_reapertura && detalle.estado !== 'cerrada' && <div className="asis-nota reg-nota"><RotateCcw size={15}/> Reabierta. Motivo: {detalle.motivo_reapertura}</div>}
           {detalle.boletas_automaticas.length > 0 && <div className="asis-ato reg-nota"><ShieldAlert size={16}/><div>{detalle.boletas_automaticas.map((b, i) => <div key={i}><strong>{b.estudiante}</strong>: {b.accion === 'creada' ? 'se activó la boleta ATO' : 'se agregó el indicador 7 a su boleta'} (ausente {b.fechas.map(fechaLarga).join(', ')}).</div>)}</div></div>}
@@ -351,6 +368,7 @@ export default function AsistenciaPage() {
           </div>}
         </>}
 
+        {/* MARK: Pasar lista */}
         {vista === 'pasar' && asig.mia && <div className="reg-pasar">
           <p>Todos empiezan presentes{asig.grupo_dividido ? ' (solo tu grupo)' : ''}: después marcas tardías, ausencias y escapadas, y confirmas. Con 3 ausencias seguidas en la materia se activa la boleta ATO.</p>
           <div className="asis-form">
@@ -378,6 +396,7 @@ export default function AsistenciaPage() {
             if (periodoVista && s.periodo !== periodoVista) { if (!puedoSalir()) return; preferida.current = s.id; setPeriodoVista(s.periodo); setVista('asistencia'); } else verSesion(s.id); }}>{fechaLarga(s.fecha)}</button>)}</div>}
         </div>}
 
+        {/* MARK: Resumen REAC */}
         {vista === 'resumen' && <div className="reg-resumen">
           <div className="reg-resumen-cabeza"><p>Solo sesiones confirmadas. Las ausencias injustificadas (AI) y las escapadas (E) cuentan para el ausentismo: si llega a 11,11 %, la nota es 4; si no, 5. Con una racha de 3 se activa la boleta ATO.{asig.apoyos ? ' Incluye las lecciones de apoyo de la sección (FAE).' : ''}{verProja ? ' «P roja»: estuvo, pero no trabajó en FAE.' : ''}</p>
             <button className={`btn small-btn ${periodoVista === 0 ? 'primary' : 'secondary'}`} aria-pressed={periodoVista === 0} disabled={!!ocupado} onClick={() => elegirPeriodo(periodoVista === 0 ? asig.periodo_actual : 0)}>Todo el año</button></div>

@@ -1,3 +1,18 @@
+/*
+ * ÍNDICE: busca «MARK» y el título. Lo escribe scripts/mapa-codigo.mjs.
+ * - Tipos y valores iniciales
+ * - Carga de datos
+ * - Pantalla principal: estado y atajos
+ * - Estudiantes: abrir y guardar
+ * - Boletas: crear, editar y eliminar
+ * - Traslados y estudiantes nuevos
+ * - Vista Mover estudiantes
+ * - Vista Mis secciones
+ * - Vista Estudiantes
+ * - Vista Boletas
+ * - Inicio con tarjetas y resumen
+ * - Piezas pequeñas y tabla de boletas
+ */
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -14,6 +29,7 @@ import { createClient } from '@/lib/supabase/client';
 import { EMPTY_STUDENT, STUDENT_FIELDS } from '@/lib/student-fields';
 import type { StudentInput } from '@/lib/student-fields';
 
+// MARK: Tipos y valores iniciales
 type Section = { id: string; name: string; grade: string; school_year: string; student_count: number; boleta_count: number };
 type Student = StudentInput & { id: string; section_id: string; section_name: string; grade: string; school_year: string };
 type Boleta = { id: string; registration_date: string; status: string; observations: string; student_id: string; first_name: string; first_surname: string; second_surname: string; student_number: string; section_id: string; section_name: string; grade: string; school_year: string; alert_count: number };
@@ -32,6 +48,7 @@ const emptyAction = (): ActionRow => ({ action: '', start_date: '', end_date: ''
 const emptyContact = (): ContactRow => ({ contact_date: today, channel: '', person: '', notes: '' });
 
 class ApiError extends Error { constructor(message: string, public status: number, public code?: string) { super(message); } }
+// MARK: Carga de datos
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init); const data = await response.json().catch(() => ({}));
   if (response.status === 401) { window.location.href = '/login'; throw new ApiError('Tu sesión terminó.', 401); }
@@ -60,6 +77,7 @@ const TABS: Tab[] = ['home', 'boletas', 'students', 'traslados', 'sections'];
 // Alerta 13 del ATO: «Conductas agresivas o disruptivas». Se marca al abrir una boleta desde una incidencia.
 const ALERTA_CONDUCTA = 13;
 
+// MARK: Pantalla principal: estado y atajos
 // useSearchParams necesita un límite de Suspense para que la página se pueda compilar.
 export default function Page() { return <Suspense fallback={null}><Home /></Suspense>; }
 
@@ -121,6 +139,7 @@ function Home() {
   function notify(text: string) { setError(''); setMessage(text); }
   function fail(text: string) { setMessage(''); setError(text); }
 
+  // MARK: Estudiantes: abrir y guardar
   function openStudent(student: Student) {
     setStudentEditing(student.id); const { id: _id, section_name: _sn, grade: _g, school_year: _y, ...rest } = student; setStudentForm({ ...EMPTY_STUDENT, ...rest });
     setShowStudentForm(true);
@@ -139,6 +158,7 @@ function Home() {
       .then(filas => setHistorial(cur => cur?.estudiante === estudianteId ? { estudiante: estudianteId, filas } : cur))
       .catch(() => setHistorial(null));
   }
+  // MARK: Boletas: crear, editar y eliminar
   function resetBoleta() {
     setBoletaEditing(null); setBoletaSectionId(sectionFilter || sections[0]?.id || ''); setBoletaStudentId(''); setHistorial(null); setRegistrationDate(today); setBoletaStatus('Activada'); setActivationDate(today); setClosureDate(''); setObservations(''); setAlertCodes([]); setActions([]); setContacts([]); setExpandedDimensions([]); setBoletaFormOpen(true);
   }
@@ -161,6 +181,7 @@ function Home() {
   function downloadBoletaExcel(id: string) {
     const link = document.createElement('a'); link.href = `/api/boletas/${id}/excel`; link.download = ''; document.body.appendChild(link); link.click(); link.remove();
   }
+  // MARK: Traslados y estudiantes nuevos
   async function buscarEstudiantes(event?: FormEvent) {
     event?.preventDefault(); const q = busqueda.trim(); if (q.length < 2) { fail('Escribe al menos 2 letras del nombre, la cédula o el código.'); return; }
     setBuscando(true); try { setHallados(await api<Hallado[]>(`/api/students/buscar?q=${encodeURIComponent(q)}`)); } catch (e) { fail(e instanceof Error ? e.message : 'No se pudo buscar.'); } finally { setBuscando(false); }
@@ -196,6 +217,7 @@ function Home() {
         boletas={boletas} secciones={sections} estudiantes={students.length}/>}
 
       {tab === 'traslados' && me && !puedeMover(me) && <div className="panel"><Empty icon={<ArrowLeftRight size={22}/>} title="Los cambios de sección los hacen los auxiliares" detail="Diles qué estudiante hay que mover y a cuál sección."/></div>}
+      {/* MARK: Vista Mover estudiantes */}
       {tab === 'traslados' && puedeMover(me) && <><div className="page-heading"><div><div className="eyebrow">TRASLADOS</div><h1>Mover estudiantes</h1><p>Busca a cualquier estudiante del colegio y cámbialo de sección. El cambio se ve enseguida para todos los docentes.</p></div>{me?.puede_crear_estudiantes && <button className="btn primary" onClick={()=>{setNuevoForm({ ...NUEVO_ESTUDIANTE, seccion_id: sections[0]?.id || '' });setNuevoOpen(true);}}><UserPlus size={17}/> Nuevo estudiante</button>}</div>
         <div className="panel directory-panel"><form className="toolbar" onSubmit={buscarEstudiantes}><div className="search-field"><Search size={17}/><input placeholder="Nombre, apellidos, cédula o código del estudiante…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></div><button className="btn primary small-btn" type="submit" disabled={buscando}>{buscando?'Buscando…':'Buscar'}</button><span className="result-count">{hallados ? `${hallados.length} encontrados${hallados.length===30?' (máx. 30)':''}` : ''}</span></form>
         <div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>CÉDULA</th><th>CÓDIGO</th><th>SECCIÓN ACTUAL</th><th/></tr></thead><tbody>{(hallados ?? []).map(h=><tr key={h.id}><td><strong>{h.nombre_completo}</strong></td><td>{h.cedula||'—'}</td><td>{h.id_externo}</td><td>{h.seccion_nombre||'Sin sección'}</td><td><div className="row-actions"><button className="btn secondary small-btn" onClick={()=>abrirMover(h)}><ArrowLeftRight size={15}/> Mover</button></div></td></tr>)}</tbody></table>
@@ -203,12 +225,15 @@ function Home() {
         {hallados && !hallados.length && <Empty icon={<Search size={22}/>} title="No encontré estudiantes" detail={me?.puede_crear_estudiantes ? 'Revisa cómo lo escribiste. Si es un estudiante nuevo, agrégalo con “Nuevo estudiante”.' : 'Revisa cómo lo escribiste. Si es un estudiante nuevo, pide al administrador que lo agregue.'}/>}</div></div>
         <div className="privacy-note"><span className="privacy-dot"/><span><strong>Al mover:</strong> se cierra su matrícula en la sección vieja (queda en el historial con la fecha y quién lo hizo) y se abre en la nueva. Sus boletas abiertas pasan a la sección nueva; las cerradas se quedan como historial.</span></div></>}
 
+      {/* MARK: Vista Mis secciones */}
       {tab === 'sections' && <><MisSecciones secciones={elegibles} cargando={loading} esSoporte={esSoporte} avisar={notify} fallar={fail}/></>}
 
+      {/* MARK: Vista Estudiantes */}
       {tab === 'students' && <><div className="page-heading"><div><div className="eyebrow">DIRECTORIO</div><h1>Estudiantes</h1><p>Estudiantes matriculados en tus secciones. Puedes corregir sus datos de contacto.{puedeMover(me) ? ' También moverlos a otra sección.' : ' Los cambios de sección los hacen los auxiliares.'}</p></div>{me?.puede_crear_estudiantes && <button className="btn primary" onClick={()=>{setNuevoForm({ ...NUEVO_ESTUDIANTE, seccion_id: sectionFilter || sections[0]?.id || '' });setNuevoOpen(true);}}><UserPlus size={17}/> Nuevo estudiante</button>}</div>
         <div className="panel directory-panel"><Toolbar search={studentSearch} setSearch={setStudentSearch} sectionFilter={sectionFilter} setSectionFilter={setSectionFilter} sections={sections} placeholder="Buscar por nombre o identificación…" count={`${filteredStudents.length} estudiantes`}/><div className="table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>SECCIÓN</th><th>IDENTIFICACIÓN</th><th>TELÉFONO</th><th>ENCARGADO</th><th>TEL. ENCARGADO</th><th/></tr></thead><tbody>{filteredStudents.map(s=><tr key={s.id}><td><StudentName student={s}/></td><td>{s.section_name}</td><td>{s.national_id||'—'}</td><td>{s.student_phone||'—'}</td><td>{s.guardian_name||'—'}</td><td>{s.guardian_phone||'—'}</td><td><div className="row-actions">{puedeMover(me) && <button className="icon-button" aria-label="Mover de sección" title="Mover a otra sección" onClick={()=>moverDesdeLista(s)}><ArrowLeftRight size={15}/></button>}<button className="icon-button" aria-label="Editar contacto" title="Editar datos de contacto" onClick={()=>openStudent(s)}><Settings2 size={15}/></button></div></td></tr>)}</tbody></table>{!filteredStudents.length&&<Empty icon={<Users size={22}/>} title="No hay estudiantes para mostrar" detail={students.length ? 'Ningún estudiante coincide con la búsqueda.' : 'Tus secciones aún no tienen estudiantes matriculados.'}/>}</div></div>
       </>}
 
+      {/* MARK: Vista Boletas */}
       {tab === 'boletas' && <><div className="page-heading"><div><div className="eyebrow">ALERTA TEMPRANA OPORTUNA</div><h1>Boletas</h1><p>Registra alertas, acciones de apoyo y contactos con la familia.</p></div><button className="btn primary" onClick={resetBoleta}><Plus size={17}/> Nueva boleta</button></div><div className="panel directory-panel"><Toolbar search={boletaSearch} setSearch={setBoletaSearch} sectionFilter={sectionFilter} setSectionFilter={setSectionFilter} sections={sections} placeholder="Buscar estudiante…" count={`${filteredBoletas.length} boletas`}/><BoletaTable rows={filteredBoletas} onEdit={editBoleta} onDelete={deleteBoleta} onDownload={downloadBoletaExcel}/>{!filteredBoletas.length&&<Empty icon={<ShieldAlert size={22}/>} title="No hay boletas para mostrar" detail="Registra la primera alerta temprana para un estudiante." />}</div></>}
 
     {showStudentForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowStudentForm(false);}}><form className="modal student-modal" onSubmit={saveStudent}><div className="modal-head"><div><div className="eyebrow">DIRECTORIO DE ESTUDIANTES</div><h2>Datos de contacto</h2><p>{sections.find(x=>x.id===studentForm.section_id)?.name ?? ''} · Los datos de identidad vienen del Registro y no se cambian aquí.</p></div><button type="button" className="icon-button" onClick={()=>setShowStudentForm(false)}><X size={19}/></button></div><div className="modal-body"><div className="student-form-grid">{STUDENT_FIELDS.map(([field,label,editable])=><label key={field} className={`${field==='address'||field==='notes'?'wide-field':''} ${editable?'':'readonly-field'}`}>{label}<input readOnly={!editable} disabled={!editable} type={field.includes('email')?'email':field==='birth_date'?'date':'text'} maxLength={field==='notes'?1000:300} value={studentForm[field]} onChange={e=>setStudentForm({...studentForm,[field]:e.target.value})}/></label>)}</div></div><div className="modal-footer"><button type="button" className="btn secondary" onClick={()=>setShowStudentForm(false)}>Cancelar</button><button className="btn primary" type="submit"><Check size={16}/> Guardar contacto</button></div></form></div>}
@@ -236,6 +261,7 @@ function Home() {
 function FormSection({n,title,detail}:{n:string;title:string;detail:string}){return <div className="form-section-title"><span>{n}</span><div><strong>{title}</strong><small>{detail}</small></div></div>;}
 function RepeatHead({label,onDelete}:{label:string;onDelete:()=>void}){return <div className="repeat-card-title"><span>{label}</span><button type="button" className="icon-button danger-icon" onClick={onDelete}><Trash2 size={15}/></button></div>;}
 function Empty({icon,title,detail,action}:{icon:ReactNode;title:string;detail:string;action?:ReactNode}){return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><span>{detail}</span>{action}</div>;}
+// MARK: Inicio con tarjetas y resumen
 // Pantalla de inicio: bienvenida, tarjetas con dibujo y resumen (diseño del Registro Académico).
 function Inicio({me,nombre,colegio,avisos,cargando,boletas,secciones,estudiantes}:{me:Me|null;nombre:string;colegio:string;avisos:{asistencia:number;buzon:number};cargando:boolean;boletas:Boleta[];secciones:Section[];estudiantes:number}) {
   const cuenta = (estado: string) => boletas.filter(b => b.status === estado).length;
@@ -265,6 +291,7 @@ function Inicio({me,nombre,colegio,avisos,cargando,boletas,secciones,estudiantes
     </div>
   </>;
 }
+// MARK: Piezas pequeñas y tabla de boletas
 function Dato({color,titulo,valor,detalle}:{color:string;titulo:string;valor:number|string;detalle:string}){return <div className="dato" style={{borderLeftColor:color}}><span>{titulo}</span><strong>{valor}</strong><span>{detalle}</span></div>;}
 function studentLabel(student: Pick<Student, 'first_name' | 'first_surname' | 'second_surname'>) { const surnames = [student.first_surname, student.second_surname].filter(Boolean).join(' '); return surnames ? `${surnames}, ${student.first_name}` : student.first_name; }
 function StudentName({student}:{student:Student|Boleta}){return <div className="student-cell"><div className="initials">{student.first_name.slice(0,1)}{student.first_surname.slice(0,1)}</div><div><strong>{studentLabel(student)}</strong><small>N.º {student.student_number||'—'}</small></div></div>;}

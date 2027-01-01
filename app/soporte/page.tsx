@@ -1,4 +1,16 @@
 // @skill: panel-de-soporte
+/*
+ * ÍNDICE: busca «MARK» y el título. Lo escribe scripts/mapa-codigo.mjs.
+ * - Tipos y pestañas
+ * - Llamadas a la base y utilidades
+ * - Marco del panel y pestañas
+ * - Asignaciones: docente → secciones y materias
+ * - Materias
+ * - Secciones que sigo (filtro de trabajo)
+ * - Listas de asistencia por sección
+ * - Mover estudiantes (solo auxiliares y administración)
+ * - Familias: la pantalla de encargados que ya existe
+ */
 'use client';
 
 // Panel de soporte: lo usan el administrador, los auxiliares y el personal administrativo.
@@ -18,6 +30,7 @@ import {
   type Asignacion, type DetalleSesion, type ResumenFila, type SesionFila,
 } from '@/lib/asistencia';
 
+// MARK: Tipos y pestañas
 type Persona = { id: string; nombre: string; correo: string; es_admin: boolean; es_auxiliar: boolean; tipo_personal: string; secciones: number; materias: number; guia_de: string };
 type Seccion = { id: string; nombre: string; nivel: string; nivel_orden: number; guia: string; estudiantes: number; docentes: number; materias: number; sesiones_abiertas: number; ultima_lista: string | null; sigo: boolean };
 type MateriaAsig = { asignacion_id: string; materia_id: string; codigo: string; nombre: string; sesiones: number; unificada_con?: string | null };
@@ -36,6 +49,7 @@ const PESTANAS: { clave: Pestana; nombre: string; icono: typeof UserCog }[] = [
   { clave: 'familias', nombre: 'Familias', icono: HeartHandshake },
 ];
 
+// MARK: Llamadas a la base y utilidades
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await createClient().rpc(fn, args);
   if (error) {
@@ -47,6 +61,7 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 const mensaje = (e: unknown) => e instanceof Error ? e.message : 'Ocurrió un error.';
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// MARK: Marco del panel y pestañas
 export default function SoportePage() {
   return <Suspense fallback={<AppShell active="soporte"><div className="panel"><div className="empty-state"><strong>Cargando…</strong></div></div></AppShell>}>
     <Soporte />
@@ -112,7 +127,7 @@ type Ctx = { secciones: Seccion[]; materias: Materia[]; ocupado: string; trabajo
 
 const traerDa = async () => Object.fromEntries((await rpc<{ docente_id: string; materias: string[] }[]>('soporte_materias_docentes')).map(x => [x.docente_id, x.materias]));
 
-// ---------- Asignaciones: docente → secciones y materias ----------
+// MARK: Asignaciones: docente → secciones y materias
 function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes }: Ctx) {
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [buscar, setBuscar] = useState('');
@@ -236,7 +251,7 @@ function Asignaciones({ secciones, materias, ocupado, trabajo, refrescarComunes 
   </div>;
 }
 
-// ---------- Materias ----------
+// MARK: Materias
 function Materias({ materias, ocupado, trabajo, refrescarComunes }: Ctx) {
   const [form, setForm] = useState({ codigo: '', nombre: '', tipo: '', materia_principal_id: '' });
   const principales = materias.filter(m => m.activo && !m.materia_principal_id);
@@ -272,7 +287,7 @@ function Materias({ materias, ocupado, trabajo, refrescarComunes }: Ctx) {
   </div>;
 }
 
-// ---------- Secciones que sigo (filtro de trabajo) ----------
+// MARK: Secciones que sigo (filtro de trabajo)
 function SeccionesQueSigo({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
   const seguir = (ids: string[], si: boolean) => trabajo('seguir', async () => {
     const n = await rpc<number>('soporte_secciones_elegir', { p_secciones: ids, p_seguir: si }); await refrescarComunes();
@@ -291,7 +306,7 @@ function SeccionesQueSigo({ secciones, ocupado, trabajo, refrescarComunes }: Ctx
   </div>;
 }
 
-// ---------- Listas de asistencia por sección ----------
+// MARK: Listas de asistencia por sección
 function Listas({ secciones, ocupado, trabajo, avisar, fallar }: Ctx) {
   const conListas = secciones.filter(s => s.ultima_lista);
   const seguidas = secciones.filter(s => s.sigo);
@@ -376,7 +391,7 @@ function Listas({ secciones, ocupado, trabajo, avisar, fallar }: Ctx) {
   </div>;
 }
 
-// ---------- Mover estudiantes (solo auxiliares y administración) ----------
+// MARK: Mover estudiantes (solo auxiliares y administración)
 function Traslados({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
   const [texto, setTexto] = useState('');
   const [hallados, setHallados] = useState<Hallado[] | null>(null);
@@ -414,7 +429,7 @@ function Traslados({ secciones, ocupado, trabajo, refrescarComunes }: Ctx) {
   </div>;
 }
 
-// ---------- Familias: la pantalla de encargados que ya existe ----------
+// MARK: Familias: la pantalla de encargados que ya existe
 function Familias() {
   return <div className="panel"><div className="empty-state"><div className="empty-icon"><HeartHandshake size={22}/></div><strong>Encargados de familia</strong>
     <span>Registra a los encargados, vincúlalos con sus estudiantes y crea o restablece sus contraseñas (entran con su cédula). Al crear cuentas puedes descargar el Excel para entregarlas.</span>
