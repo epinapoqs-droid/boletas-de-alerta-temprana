@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { contrasenaPatron, docentesDelColegio, estaBloqueado, requireAdmin, usuariosPorCorreo } from '@/lib/admin';
+import { docentesDelColegio, estaBloqueado, requireAdmin, usuariosPorCorreo } from '@/lib/admin';
+import { CLAVE_ENTREGADA, contrasenaInicial } from '@/lib/clave-inicial';
 import { errorJson } from '@/lib/session';
 
 // Lista de docentes del colegio con el estado de su cuenta.
@@ -36,7 +37,7 @@ const nuevoSchema = z.object({
   correo: z.email('Correo no válido.').transform(c => c.trim().toLowerCase()),
 });
 
-// Agrega un docente que no venía en la base escolar y le crea la cuenta con el patrón.
+// Agrega un docente que no venía en la base escolar y le crea la cuenta con una contraseña al azar.
 export async function POST(request: Request) {
   const parsed = nuevoSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Revisa los datos.' }, { status: 400 });
@@ -52,8 +53,8 @@ export async function POST(request: Request) {
     if (error.code === '23505') return NextResponse.json({ error: 'Ya hay un docente con ese correo en el colegio.' }, { status: 409 });
     return errorJson(error);
   }
-  const password = contrasenaPatron(d.nombre, d.apellido1);
-  const { error: e2 } = await s.admin.auth.admin.createUser({ email: d.correo, password, email_confirm: true });
+  const password = contrasenaInicial();
+  const { error: e2 } = await s.admin.auth.admin.createUser({ email: d.correo, password, email_confirm: true, app_metadata: CLAVE_ENTREGADA });
   if (e2 && !/already|registered|exists/i.test(e2.message)) {
     return NextResponse.json({ error: `Docente agregado, pero no se pudo crear la cuenta: ${e2.message}` }, { status: 502 });
   }

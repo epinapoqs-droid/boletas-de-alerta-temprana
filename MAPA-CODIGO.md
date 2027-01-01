@@ -11,7 +11,7 @@
 
 Las migraciones están en `supabase/migrations/`. De cada función se muestra la última versión; revisar en la base si alguna se cambió a mano.
 
-15 pantallas · 27 rutas · 74 funciones públicas · 41 tablas y vistas · 248 mensajes
+15 pantallas · 28 rutas · 74 funciones públicas · 41 tablas y vistas · 250 mensajes
 
 ## 1. Pantallas
 
@@ -26,7 +26,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | **Apoyo** `/apoyo` | `app/apoyo/page.tsx` | `/api/apoyo/excel`, `/api/boletas/[id]/excel` | `apoyo_boletas`, `apoyo_estudiantes`, `apoyo_secciones`, `buscar_estudiantes`, `exportar_asistencia` | `boletas` |
 | **Asistencia** `/asistencia` | `app/asistencia/page.tsx` | `/api/me` | `abrir_sesion`, `agregar_a_sesion`, `cambiar_periodo`, `cerrar_sesion`, `definir_grupo`, `detalle_sesion`, `eliminar_sesion`, `guardar_asistencia`, `justificar_ausencia`, `justificar_en_mi_registro`, `marcar_avisos_leidos`, `mis_asignaciones`, `mis_avisos`, `reabrir_sesion`, `resumen_asistencia`, `sesiones_de` | `asignacion_estudiantes`, `bloques_horario`, `matriculas` |
 | **Buzón** `/buzon` | `app/buzon/page.tsx` | `/api/students` | `buzon_escribir`, `buzon_hilo`, `buzon_mis_hilos`, `encargado_de` | — |
-| **Mi cuenta** `/cuenta` | `app/cuenta/page.tsx` | — | — | — |
+| **Mi cuenta** `/cuenta` | `app/cuenta/page.tsx` | `/api/cuenta/clave`, `/auth/signout` | — | — |
 | `/familia` | `app/familia/page.tsx` | `/auth/signout` | `buzon_hilo`, `buzon_mis_hilos`, `buzon_responder`, `familia_asistencia`, `familia_ausencias`, `familia_incidencias`, `familia_yo` | — |
 | **Incidencias** `/incidencias` | `app/incidencias/page.tsx` | `/api/students` | `anular_incidencia`, `registrar_incidencia` | `docentes`, `faltas_reac`, `incidencias` |
 | `/login` | `app/login/page.tsx` | `/auth/confirm` | — | — |
@@ -41,9 +41,9 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 |---|---|---|---|---|---|
 | `/api/admin/bloqueo` | POST | — | — | `docentes` | `lib/admin.ts`, `lib/session.ts` |
 | `/api/admin/credenciales` | POST | — | — | `docentes` | `lib/admin.ts` |
-| `/api/admin/cuentas` | POST | — | — | `docentes` | `lib/admin.ts`, `lib/session.ts` |
-| `/api/admin/docentes` | GET POST | Lista de docentes del colegio con el estado de su cuenta. | — | `docentes`, `secciones` | `lib/admin.ts`, `lib/session.ts` |
-| `/api/admin/encargados/cuentas` | POST | — | — | `docentes`, `encargados` | `lib/admin.ts`, `lib/session.ts` |
+| `/api/admin/cuentas` | POST | — | — | `docentes` | `lib/admin.ts`, `lib/clave-inicial.ts`, `lib/session.ts` |
+| `/api/admin/docentes` | GET POST | Lista de docentes del colegio con el estado de su cuenta. | — | `docentes`, `secciones` | `lib/admin.ts`, `lib/clave-inicial.ts`, `lib/session.ts` |
+| `/api/admin/encargados/cuentas` | POST | — | — | `docentes`, `encargados` | `lib/admin.ts`, `lib/clave-inicial.ts`, `lib/session.ts` |
 | `/api/admin/estado-supabase` | GET | ESTADO DE SUPABASE: comprueba la conexión con consultas de SOLO LECTURA (SELECT). | — | `ato_indicadores`, `docentes`, `instituciones`, `secciones` | `lib/session.ts` |
 | `/api/admin/permisos` | POST | — | — | `docentes` | `lib/admin.ts`, `lib/session.ts` |
 | `/api/apoyo/excel` | GET | — | `exportar_asistencia` | `docentes` | `lib/asistencia-json.ts`, `lib/excel-asistencia.ts`, `lib/session.ts` |
@@ -52,6 +52,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | `/api/boletas/[id]` | GET PUT DELETE | — | `apoyo_boletas`, `guardar_boleta` | `boletas`, `docentes` | `lib/boleta-detalle.ts`, `lib/boleta-schema.ts`, `lib/session.ts` |
 | `/api/boletas` | GET POST | Boletas de las secciones del docente (RLS), sin las marcadas como Eliminada. | `buzon_no_leidos`, `guardar_boleta`, `secciones_con_conteos`, `secciones_del_colegio`, `secciones_para_elegir` | `asistencia_avisos`, `boletas`, `docentes`, `matriculas`, `respaldos_descargas` | `lib/boleta-schema.ts`, `lib/datos-docente.ts`, `lib/session.ts` |
 | `/api/colegio/secciones` | GET | Todas las secciones activas del colegio (solo id, nombre, nivel y año): sirven de destino al trasladar. | `buzon_no_leidos`, `secciones_con_conteos`, `secciones_del_colegio`, `secciones_para_elegir` | `asistencia_avisos`, `boletas`, `docentes`, `matriculas`, `respaldos_descargas` | `lib/datos-docente.ts`, `lib/session.ts` |
+| `/api/cuenta/clave` | POST | — | — | — | `lib/clave-inicial.ts`, `lib/supabase/admin.ts`, `lib/supabase/server.ts` |
 | `/api/inicio` | GET | Todo lo que muestra la pantalla de inicio en UNA llamada: una sola comprobación de sesión y de docente, y las consultas en paralelo. | `buzon_no_leidos`, `secciones_con_conteos`, `secciones_del_colegio`, `secciones_para_elegir` | `asistencia_avisos`, `boletas`, `docentes`, `matriculas`, `respaldos_descargas` | `lib/datos-docente.ts`, `lib/session.ts` |
 | `/api/me` | GET | — | `buzon_no_leidos`, `secciones_con_conteos`, `secciones_del_colegio`, `secciones_para_elegir` | `asistencia_avisos`, `boletas`, `docentes`, `matriculas`, `respaldos_descargas` | `lib/datos-docente.ts`, `lib/session.ts` |
 | `/api/respaldo/bitacoras/[id]` | GET | Descarga el JSON de una bitácora tal como se guardó: su SHA-256 coincide con el del panel. | — | `bitacoras_ato`, `docentes` | `lib/respaldo.ts`, `lib/session.ts` |
@@ -71,13 +72,14 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 
 | Archivo | Para qué | Exporta | Usado por |
 |---|---|---|---|
-| `lib/admin.ts` | Solo deja pasar a un docente con es_admin. | `contrasenaPatron`, `docentesDelColegio`, `estaBloqueado`, `requireAdmin`, `requireGestor`, `usuariosPorCorreo` | 6 archivos |
+| `lib/admin.ts` | Solo deja pasar a un docente con es_admin. | `docentesDelColegio`, `estaBloqueado`, `requireAdmin`, `requireGestor`, `usuariosPorCorreo` | 6 archivos |
 | `lib/asistencia-json.ts` | Archivo de asistencia (JSON) para cargar en el Registro Académico: Asistencia → «Cargar de Boletas». | `aMateriaExcel`, `FORMATO`, `juntarPartes`, `resumirGrupo`, `VERSION` | `app/api/apoyo/excel/route.ts`, `app/apoyo/page.tsx`, `app/components/descarga-registro.tsx` |
 | `lib/asistencia.ts` | Registro de asistencia (REAC 2026): tipos y ayudas compartidas por las pantallas. | `contarLecciones`, `ESTADO_INFO`, `ESTADOS`, `fechaLarga`, `hhmm`, `horarioDe`, `hoyCR`, `leccionesOcupadas`, `letra`, `maxLecciones`, `nombrePeriodo`, `nombreRango`, `rangoDe`, `resumenLecciones`, `siguiente` | 8 archivos |
 | `lib/ato-alertas.ts` | Catálogo de alertas de la Boleta de Alerta Temprana Oportuna. | `ATO_DIMENSIONES`, `ATO_ESTADOS` | `app/apoyo/page.tsx`, `app/page.tsx` |
 | `lib/base-escolar.ts` | Machote de la base escolar JSON 1.0.0, el mismo que valida el Registro Académico MEP (copiado de academic-register/app/api/sections/import-base/route.ts). | `baseEscolarSchema`, `revisarBase` | `app/admin/base/page.tsx` |
 | `lib/boleta-detalle.ts` | — | `aBoleta`, `leerBoleta`, `leerBoletaApoyo` | `app/api/boletas/[id]/excel/route.ts`, `app/api/boletas/[id]/route.ts`, `app/apoyo/page.tsx` |
 | `lib/boleta-schema.ts` | Lo que la interfaz manda al guardar una boleta. | `aGuardarBoleta`, `boletaSchema` | `app/api/boletas/[id]/route.ts`, `app/api/boletas/route.ts` |
+| `lib/clave-inicial.ts` | Palabras cortas y comunes, sin tildes ni ñ, fáciles de leer en voz alta y de escribir en un celular. | `CLAVE_ENTREGADA`, `CLAVE_PROPIA`, `contrasenaInicial`, `debeCambiarClave` | 6 archivos |
 | `lib/datos-docente.ts` | Datos que muestran las pantallas del docente. | `datosMe`, `listarBoletas`, `listarEstudiantes`, `listarSecciones`, `seccionesColegio`, `seccionesElegibles` | 6 archivos |
 | `lib/excel-asistencia.ts` | Respaldo de asistencia en Excel: una hoja «Contenido», y por cada materia la lista día por día y su resumen; al final, «Marcas» con cada tardía, ausencia,… | `armarLibro`, `resumirRango` | `app/api/apoyo/excel/route.ts`, `app/api/asistencia/excel/route.ts`, `lib/asistencia-json.ts` |
 | `lib/faltas-reac.ts` | Categorías de faltas del REAC 2026 (MEP, artículos 152–157) y sus colores. | `CATEGORIAS`, `COLOR_CATEGORIA` | `app/familia/page.tsx`, `app/incidencias/page.tsx` |
@@ -85,11 +87,11 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | `lib/secciones.ts` | Forma común de una sección embebida desde Supabase: secciones(id, nombre, niveles(nombre), anios_lectivos(anio)). | `datosSeccion`, `SECCION_EMBEBIDA` | `lib/boleta-detalle.ts`, `lib/datos-docente.ts` |
 | `lib/session.ts` | — | `errorJson`, `fecha`, `requireDocente`, `todas` | 27 archivos |
 | `lib/student-fields.ts` | Campos del estudiante que muestra la app. | `aStudent`, `EMPTY_STUDENT`, `ESTUDIANTE_COLUMNAS`, `nuevoEstudianteSchema`, `STUDENT_FIELDS`, `studentContactSchema` | `app/api/students/[id]/route.ts`, `app/api/students/route.ts`, `app/page.tsx`, `lib/datos-docente.ts` |
-| `lib/supabase/admin.ts` | Cliente con la clave SECRETA de Supabase. | `createAdminClient` | `lib/admin.ts` |
-| `lib/supabase/client.ts` | Cliente para componentes que corren en el navegador. | `createClient` | 15 archivos |
+| `lib/supabase/admin.ts` | Cliente con la clave SECRETA de Supabase. | `createAdminClient` | `app/api/cuenta/clave/route.ts`, `lib/admin.ts` |
+| `lib/supabase/client.ts` | Cliente para componentes que corren en el navegador. | `createClient` | 14 archivos |
 | `lib/supabase/env.ts` | Variables públicas de Supabase. | `assertSupabaseEnv`, `SUPABASE_KEY`, `SUPABASE_URL` | `lib/supabase/admin.ts`, `lib/supabase/client.ts`, `lib/supabase/proxy.ts`, `lib/supabase/server.ts` |
 | `lib/supabase/proxy.ts` | — | `updateSession` | `proxy.ts` |
-| `lib/supabase/server.ts` | Cliente para rutas API y componentes de servidor. | `createClient` | `app/auth/confirm/route.ts`, `app/auth/signout/route.ts`, `lib/boleta-detalle.ts`, `lib/session.ts` |
+| `lib/supabase/server.ts` | Cliente para rutas API y componentes de servidor. | `createClient` | 6 archivos |
 | `proxy.ts` | — | `config`, `proxy` | — |
 | `app/admin/estado-supabase.tsx` | Sección "ESTADO DE SUPABASE" del panel de administración. | `EstadoSupabase` | `app/admin/page.tsx` |
 | `app/components/admin-atajos.tsx` | Ventana de «Atajos» solo para el administrador (se abre desde el menú, en «Más», o con Alt + A), con todos los atajos y rutas de la app (crear, día a día, grupos,… | `AdminAtajos` | `app/components/app-shell.tsx` |
@@ -99,6 +101,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | `app/components/mis-secciones.tsx` | — | `MisSecciones` | `app/page.tsx` |
 | `app/components/modulos.ts` | — | `INICIO`, `modulosColegio`, `puedeMover`, `TARJETAS`, `tarjetasDe`, `TUTORIAL` | `app/components/app-shell.tsx`, `app/page.tsx` |
 | `app/components/por-grado.tsx` | Agrupa por grado sin cambiar el orden en que vienen (la base ya los ordena de 7.º a 12.º). | `agrupar`, `PorGrado` | 5 archivos |
+| `app/cuenta/cuenta-form.tsx` | «Mi contraseña»: cada docente o familia cambia la suya. | `CuentaForm` | `app/cuenta/page.tsx` |
 | `app/login/login-form.tsx` | Entrada con un solo campo «Correo o cédula» y contraseña. | `LoginForm` | `app/login/page.tsx` |
 | `app/tutorial/para-empezar.tsx` | Franja del inicio para quien empieza: el paso que sigue y la línea corta. | `ParaEmpezar` | `app/page.tsx` |
 | `app/tutorial/pasos.ts` | La línea del tutorial: qué va primero y qué depende de qué. | `esSoporte`, `ordenar`, `usePasos` | `app/tutorial/page.tsx`, `app/tutorial/para-empezar.tsx` |
@@ -242,7 +245,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | Dato no permitido en el mensaje: …. | `private.buzon_normalizar → 20261217203508_mensajes_predeterminados_y_difusion.sql:135` |
 | Datos incorrectos. | `app/login/login-form.tsx:47` |
 | Datos no válidos. | `app/api/admin/bloqueo/route.ts:12`<br>`app/api/admin/credenciales/route.ts:16`<br>`app/api/admin/permisos/route.ts:20` |
-| Docente agregado, pero no se pudo crear la cuenta: … | `app/api/admin/docentes/route.ts:58` |
+| Docente agregado, pero no se pudo crear la cuenta: … | `app/api/admin/docentes/route.ts:59` |
 | El archivo contiene identificadores repetidos. | `lib/base-escolar.ts:41` |
 | El archivo es de “…” y este colegio es “…”. | `private.importar_base → 20261213211357_importar_base_escolar.sql:99` |
 | El archivo mezcla registros de más de un colegio. | `lib/base-escolar.ts:44` |
@@ -268,7 +271,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | El período debe ser I o II. | `private.cambiar_periodo → 20261215153723_asistencia_y_ato_automatico.sql:609` |
 | El período lo cambian el administrador o los auxiliares. | `private.cambiar_periodo → 20261215153723_asistencia_y_ato_automatico.sql:606` |
 | El servidor respondió …. | `app/admin/estado-supabase.tsx:58` |
-| El servidor todavía no tiene la clave secreta de Supabase. Revisa la configuración en Vercel. | `lib/admin.ts:19`<br>`lib/admin.ts:41` |
+| El servidor todavía no tiene la clave secreta de Supabase. Revisa la configuración en Vercel. | `lib/admin.ts:18`<br>`lib/admin.ts:40` |
 | El tipo admite máximo 30 caracteres. | `private.soporte_crear_materia → 20261219223755_panel_soporte.sql:307`<br>`private.soporte_editar_materia → 20261219223755_panel_soporte.sql:333` |
 | Elige al estudiante. | `app/incidencias/page.tsx:98` |
 | Elige al menos un docente. | `app/admin/page.tsx:57` |
@@ -312,8 +315,8 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | Ese mensaje es para secciones completas: envíalo como difusión. | `private.buzon_escribir_plantilla → 20261217203508_mensajes_predeterminados_y_difusion.sql:247` |
 | Ese mensaje es para una sola familia: envíalo desde el estudiante. | `private.buzon_difundir → 20261217203508_mensajes_predeterminados_y_difusion.sql:299` |
 | Ese mes es demasiado antiguo. | `private.generar_bitacora_ato → 20261214152905_bitacora_respaldo_e_historial_ato.sql:186` |
-| Esos docentes no son de tu colegio. | `app/api/admin/cuentas/route.ts:27` |
-| Esos encargados no son de tu colegio. | `app/api/admin/encargados/cuentas/route.ts:33` |
+| Esos docentes no son de tu colegio. | `app/api/admin/cuentas/route.ts:28` |
+| Esos encargados no son de tu colegio. | `app/api/admin/encargados/cuentas/route.ts:34` |
 | Esta materia ya es principal de otras materias de apoyo; no puede ser de apoyo. | `private.soporte_validar_principal → 20261219223755_panel_soporte.sql:288` |
 | Esta pantalla es para docentes de apoyo, auxiliares y administración. | `private.apoyo_actual → 20261228200505_docentes_de_apoyo.sql:52` |
 | Estado de asistencia desconocido: … | `private.guardar_asistencia → 20261215153723_asistencia_y_ato_automatico.sql:691` |
@@ -332,8 +335,8 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | La cantidad de lecciones debe estar entre 1 y 12. | `private.abrir_sesion → 20261226221717_matematica_fae_un_docente.sql:134`<br>`private.cambiar_lecciones → 20261215153723_asistencia_y_ato_automatico.sql:718` |
 | La cantidad debe ser un número de 1 a 999. | `private.buzon_normalizar → 20261217203508_mensajes_predeterminados_y_difusion.sql:147` |
 | La cédula debe ir en formato oficial: solo números, sin guiones ni espacios (9 a 12 dígitos, con los ceros). | `private.guardar_encargado → 20261215163227_encargados_y_buzon.sql:194` |
-| La contraseña escrita a mano es para un solo docente. | `app/api/admin/cuentas/route.ts:21` |
-| La contraseña escrita a mano es para un solo encargado. | `app/api/admin/encargados/cuentas/route.ts:24` |
+| La contraseña escrita a mano es para un solo docente. | `app/api/admin/cuentas/route.ts:22` |
+| La contraseña escrita a mano es para un solo encargado. | `app/api/admin/encargados/cuentas/route.ts:25` |
 | La fecha … no es válida. | `private.buzon_normalizar → 20261217203508_mensajes_predeterminados_y_difusion.sql:142` |
 | La fecha debe venir como AAAA-MM-DD. | `private.buzon_normalizar → 20261217203508_mensajes_predeterminados_y_difusion.sql:141` |
 | La fecha es demasiado antigua. | `private.registrar_incidencia → 20261216173040_incidencias_reac.sql:132` |
@@ -347,7 +350,6 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | La matrícula … apunta a un estudiante o sección que no está en el archivo. | `private.importar_base → 20261213211357_importar_base_escolar.sql:244` |
 | La matrícula … apunta a un estudiante, sección, grado o año inexistente. | `lib/base-escolar.ts:55` |
 | La matrícula del estudiante … no coincide con el grado y año de su sección. | `lib/base-escolar.ts:56` |
-| La nueva contraseña debe ser distinta de la actual. | `app/cuenta/page.tsx:29` |
 | La respuesta pasa de … caracteres. | `private.buzon_responder → 20261215163227_encargados_y_buzon.sql:425` |
 | La sección … apunta a un año o nivel que no está en el archivo. | `private.importar_base → 20261213211357_importar_base_escolar.sql:178` |
 | La sección … apunta a un docente guía inexistente. | `lib/base-escolar.ts:50` |
@@ -359,7 +361,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | La sesión ya está cerrada: reábrela primero. | `private.agregar_a_sesion → 20261215153723_asistencia_y_ato_automatico.sql:938`<br>`private.cambiar_lecciones → 20261215153723_asistencia_y_ato_automatico.sql:716` |
 | La sesión ya estaba cerrada. | `private.cerrar_sesion → 20261215153723_asistencia_y_ato_automatico.sql:828` |
 | La tienen … asignación(es) activas: quítasela primero a esos docentes. | `private.soporte_editar_materia → 20261219223755_panel_soporte.sql:340` |
-| Las dos contraseñas no coinciden. | `app/cuenta/page.tsx:21` |
+| Las dos contraseñas no coinciden. | `app/cuenta/cuenta-form.tsx:21` |
 | Las incidencias todavía no están activadas en la base de datos. | `app/incidencias/page.tsx:63` |
 | Las respuestas por mensaje van de 0 a 5. | `private.cambiar_ajustes_buzon → 20261215163227_encargados_y_buzon.sql:269` |
 | Las versiones de un mensaje predeterminado no se cambian ni se borran: se crea una versión nueva. | `private.buzon_version_guardia → 20261217203508_mensajes_predeterminados_y_difusion.sql:170` |
@@ -405,6 +407,8 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | No se pudo actualizar la boleta. | `app/api/boletas/[id]/route.ts:29` |
 | No se pudo armar el Excel. | `app/admin/encargados/page.tsx:100` |
 | No se pudo buscar. | `app/page.tsx:187` |
+| No se pudo cambiar la contraseña. | `app/cuenta/cuenta-form.tsx:31` |
+| No se pudo cambiar la contraseña. Vuelve a entrar e intenta de nuevo. | `app/cuenta/cuenta-form.tsx:26` |
 | No se pudo cargar el catálogo. | `app/admin/catalogo/page.tsx:37` |
 | No se pudo cargar la base. | `app/admin/base/page.tsx:38` |
 | No se pudo cargar la lista. | `app/admin/encargados/page.tsx:43` |
@@ -431,6 +435,7 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | Ocurrió un error con la base de datos. | `app/apoyo/page.tsx:24`<br>`app/asistencia/page.tsx:34`<br>`app/soporte/page.tsx:57` |
 | Ocurrió un error. | `app/admin/page.tsx:17`<br>`app/admin/page.tsx:53`<br>`app/apoyo/page.tsx:30`<br>`app/asistencia/page.tsx:50`<br>`app/respaldo/page.tsx:39`<br>`app/respaldo/page.tsx:88`<br>`app/soporte/page.tsx:61` |
 | Pasaron más de 72 horas desde que cerraste la sesión: pídele al administrador que la reabra. | `private.reabrir_sesion → 20261215153723_asistencia_y_ato_automatico.sql:849` |
+| Primero elige tu propia contraseña en «Mi contraseña». | `lib/supabase/proxy.ts:49` |
 | Primero marca esa sección como tuya en «Secciones». | `private.asignar_materia → 20261219225448_soporte_cierra_autoasignacion.sql:55`<br>`private.materias_de_seccion → 20261215153723_asistencia_y_ato_automatico.sql:491` |
 | Puedes elegir hasta 20 secciones por envío. | `private.buzon_difundir → 20261217203508_mensajes_predeterminados_y_difusion.sql:303` |
 | Revisa el formato de los datos. | `lib/session.ts:56` |
@@ -444,10 +449,10 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | Solo el administrador carga el catálogo de materias. | `private.importar_catalogo → 20261215153723_asistencia_y_ato_automatico.sql:415` |
 | Solo el administrador del colegio puede cargar la base escolar. | `private.importar_base → 20261213211357_importar_base_escolar.sql:54` |
 | Solo el administrador del colegio puede comprobar la conexión. | `app/api/admin/estado-supabase/route.ts:27` |
-| Solo el administrador del colegio puede hacer esto. | `lib/admin.ts:12` |
+| Solo el administrador del colegio puede hacer esto. | `lib/admin.ts:11` |
 | Solo el administrador puede comprobar la conexión. | `app/admin/estado-supabase.tsx:56` |
 | Solo el administrador y los auxiliares administran encargados. | `private.encargados_del_colegio → 20261215163227_encargados_y_buzon.sql:163`<br>`private.estado_encargado → 20261215163227_encargados_y_buzon.sql:253`<br>`private.guardar_encargado → 20261215163227_encargados_y_buzon.sql:190`<br>`private.quitar_encargado → 20261215163227_encargados_y_buzon.sql:237` |
-| Solo el administrador y los auxiliares administran las cuentas de las familias. | `lib/admin.ts:34` |
+| Solo el administrador y los auxiliares administran las cuentas de las familias. | `lib/admin.ts:33` |
 | Solo el administrador y los auxiliares ven la asistencia de todo el colegio. | `private.mis_asignaciones → 20261226221717_matematica_fae_un_docente.sql:57` |
 | Solo el administrador, los auxiliares y el personal administrativo usan el panel de soporte. | `private.soporte_actual → 20261219223755_panel_soporte.sql:54` |
 | Solo el administrador, los auxiliares y los docentes de apoyo descargan la asistencia de todas las materias. | `private.exportar_asistencia → 20261228200505_docentes_de_apoyo.sql:93` |
@@ -469,15 +474,15 @@ Cuenta también lo que usan sus componentes. El marco común (`app-shell.tsx`) n
 | Tu cuenta de encargado no está activa. | `private.buzon_responder → 20261215163227_encargados_y_buzon.sql:418`<br>`private.familia_difusion_leer → 20261217203508_mensajes_predeterminados_y_difusion.sql:389`<br>`private.familia_difusiones → 20261217203508_mensajes_predeterminados_y_difusion.sql:370` |
 | Tu cuenta está bloqueada. Habla con el administrador del colegio. | `app/login/login-form.tsx:50` |
 | Tu sesión terminó. | `app/admin/page.tsx:16`<br>`app/respaldo/page.tsx:38` |
-| Tu sesión terminó. Vuelve a entrar. | `lib/session.ts:26`<br>`lib/supabase/proxy.ts:33` |
+| Tu sesión terminó. Vuelve a entrar. | `lib/session.ts:26`<br>`lib/supabase/proxy.ts:36` |
 | Tus materias las asigna soporte (administración, auxiliares o personal administrativo). Pídeles la que falte. | `private.asignar_materia → 20261219225448_soporte_cierra_autoasignacion.sql:52` |
 | Tus secciones las asigna soporte (administración, auxiliares o personal administrativo). Pídeles la que falte. | `private.elegir_seccion → 20261219225448_soporte_cierra_autoasignacion.sql:28` |
 | Un estudiante no está en la lista de esta sesión. | `private.guardar_asistencia → 20261215153723_asistencia_y_ato_automatico.sql:684` |
 | Una materia no puede ser de apoyo de sí misma. | `private.soporte_validar_principal → 20261219223755_panel_soporte.sql:282` |
-| Usa al menos 8 caracteres. | `app/cuenta/page.tsx:20` |
+| Usa al menos 8 caracteres. | `app/cuenta/cuenta-form.tsx:20` |
 | Ya existe un estudiante con esa cédula. Búscalo y trasládalo en lugar de crearlo. | `private.crear_estudiante → 20261213205301_traslados_y_nuevos_estudiantes.sql:156` |
 | Ya existe una materia con el código …. | `private.soporte_crear_materia → 20261219223755_panel_soporte.sql:309` |
-| Ya hay un docente con ese correo en el colegio. | `app/api/admin/docentes/route.ts:52` |
+| Ya hay un docente con ese correo en el colegio. | `app/api/admin/docentes/route.ts:53` |
 | Ya respondiste a este mensaje. Para seguir, comunícate con el docente. | `private.buzon_responder → 20261215163227_encargados_y_buzon.sql:432` |
 | Ya tienes una sesión de esa materia ese día y en ese bloque. | `private.abrir_sesion → 20261226221717_matematica_fae_un_docente.sql:144`<br>`private.abrir_sesion → 20261226221717_matematica_fae_un_docente.sql:151` |
 

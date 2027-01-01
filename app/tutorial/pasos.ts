@@ -71,7 +71,7 @@ async function pasosColegio(p: Persona): Promise<Base[]> {
       ...(p.es_admin ? { accion: { href: '/admin/base', texto: 'Cargar base escolar' } } : { pedir: soloAdmin }) },
     { id: 'materias', titulo: 'Agregar materias', para: 'La lista de materias del colegio. Se crean aquí o se carga el catálogo.', necesita: ['base'], hecho: activas > 0, dato: n(activas, 'materia activa', 'materias activas'), accion: { href: '/soporte?v=materias', texto: 'Agregar materia' } },
     { id: 'asignar', titulo: 'Asignar a cada docente', para: 'Eliges docente, sección y materia. Con eso ya puede pasar lista.', necesita: ['base', 'materias'], hecho: docentes.length > 0 && listos === docentes.length, dato: `${listos} de ${docentes.length} docentes con materia`, accion: { href: '/soporte?v=asignaciones', texto: 'Asignar' } },
-    { id: 'cuentas', titulo: 'Crear las cuentas de docentes', para: 'Cada docente entra con su correo y la contraseña que le entregas.', necesita: ['base'], hecho: false, opcional: true,
+    { id: 'cuentas', titulo: 'Crear las cuentas de docentes', para: 'Cada docente entra con su correo y la contraseña que le entregas; al entrar elige la suya.', necesita: ['base'], hecho: false, opcional: true,
       ...(p.es_admin ? { accion: { href: '/admin', texto: 'Ver cuentas' } } : { pedir: soloAdmin }) },
     { id: 'encargados', titulo: 'Agregar encargados y sus cuentas', para: 'Sin encargado, los docentes no pueden escribirle a esa familia.', necesita: ['base'], hecho: encargados !== null && estudiantes > 0 && encargados >= estudiantes,
       dato: encargados === null ? undefined : `${encargados} de ${estudiantes} estudiantes con encargado`, opcional: encargados === null,
